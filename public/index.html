@@ -1,2303 +1,1744 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Facebook Share Tool</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
-        * { font-family: 'Poppins', sans-serif; }
-        
-        .gradient-bg {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        }
-        
-        .card-shadow {
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-        }
-        
-        .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            transition: all 0.3s ease;
-        }
-        
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
-        }
-        
-        .loading {
-            display: none;
-        }
-        
-        /* Navbar Animation */
-        .navbar {
-            backdrop-filter: blur(10px);
-            background: rgba(255, 255, 255, 0.9);
-            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        
-        .navbar-scrolled {
-            background: rgba(255, 255, 255, 0.95);
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-        }
-        
-        .nav-link {
-            position: relative;
-            padding: 8px 16px;
-            transition: all 0.3s ease;
-        }
-        
-        .nav-link::after {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            left: 50%;
-            width: 0;
-            height: 2px;
-            background: linear-gradient(90deg, #667eea, #764ba2);
-            transition: all 0.3s ease;
-            transform: translateX(-50%);
-        }
-        
-        .nav-link:hover::after {
-            width: 80%;
-        }
-        
-        .nav-link.active {
-            color: #667eea;
-            font-weight: 600;
-        }
-        
-        .nav-link.active::after {
-            width: 80%;
-        }
-        
-        /* Slide animations */
-        .slide-in-right {
-            animation: slideInRight 0.5s ease-out;
-        }
-        
-        .slide-in-left {
-            animation: slideInLeft 0.5s ease-out;
-        }
-        
-        .fade-in {
-            animation: fadeIn 0.6s ease-out;
-        }
-        
-        @keyframes slideInRight {
-            from {
-                transform: translateX(100px);
-                opacity: 0;
-            }
-            to {
-                transform: translateX(0);
-                opacity: 1;
-            }
-        }
-        
-        @keyframes slideInLeft {
-            from {
-                transform: translateX(-100px);
-                opacity: 0;
-            }
-            to {
-                transform: translateX(0);
-                opacity: 1;
-            }
-        }
-        
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-            }
-            to {
-                opacity: 1;
-            }
-        }
-        
-        /* Pulse animation for share button */
-        .pulse {
-            animation: pulse 2s infinite;
-        }
-        
-        @keyframes pulse {
-            0% {
-                box-shadow: 0 0 0 0 rgba(102, 126, 234, 0.7);
-            }
-            70% {
-                box-shadow: 0 0 0 10px rgba(102, 126, 234, 0);
-            }
-            100% {
-                box-shadow: 0 0 0 0 rgba(102, 126, 234, 0);
-            }
-        }
-        
-        /* Hamburger menu animation */
-        .hamburger {
-            transition: all 0.3s ease;
-        }
-        
-        .hamburger.active span:nth-child(1) {
-            transform: rotate(45deg) translate(5px, 5px);
-        }
-        
-        .hamburger.active span:nth-child(2) {
-            opacity: 0;
-        }
-        
-        .hamburger.active span:nth-child(3) {
-            transform: rotate(-45deg) translate(7px, -6px);
-        }
-        
-        /* Mobile menu animation */
-        .mobile-menu {
-            animation: slideDown 0.3s ease-out;
-        }
-        
-        @keyframes slideDown {
-            from {
-                transform: translateY(-20px);
-                opacity: 0;
-            }
-            to {
-                transform: translateY(0);
-                opacity: 1;
-            }
-        }
-        
-        /* Switch toggle */
-        .switch {
-            position: relative;
-            display: inline-block;
-            width: 60px;
-            height: 34px;
-        }
-        
-        .switch input {
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
-        
-        .slider {
-            position: absolute;
-            cursor: pointer;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-color: #ccc;
-            transition: .4s;
-        }
-        
-        .slider:before {
-            position: absolute;
-            content: "";
-            height: 26px;
-            width: 26px;
-            left: 4px;
-            bottom: 4px;
-            background-color: white;
-            transition: .4s;
-        }
-        
-        input:checked + .slider {
-            background: linear-gradient(90deg, #667eea, #764ba2);
-        }
-        
-        input:checked + .slider:before {
-            transform: translateX(26px);
-        }
-        
-        .slider.round {
-            border-radius: 34px;
-        }
-        
-        .slider.round:before {
-            border-radius: 50%;
-        }
-    
-        .number-btn {
-            transition: all 0.2s ease;
-        }
-        
-        .number-btn:hover {
-            background-color: #e5e7eb !important;
-            transform: scale(1.05);
-        }
-        
-        .number-btn:active {
-            transform: scale(0.95);
-        }
-        
-        /* Process card animations */
-        .process-card {
-            transition: all 0.3s ease;
-        }
-        
-        .process-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-        }
-        
-        .progress-bar-container {
-            overflow: hidden;
-        }
-        
-        .progress-bar-fill {
-            transition: width 0.5s ease-in-out;
-        }
-        
-        /* Status badges */
-        .status-badge {
-            font-size: 0.7rem;
-            padding: 0.2rem 0.6rem;
-            border-radius: 9999px;
-            font-weight: 600;
-        }
-        
-        .status-initializing { background-color: #fef3c7; color: #92400e; }
-        .status-extracting_token { background-color: #dbeafe; color: #1e40af; }
-        .status-sharing { background-color: #dcfce7; color: #166534; }
-        .status-completed { background-color: #bbf7d0; color: #065f46; }
-        .status-failed { background-color: #fee2e2; color: #991b1b; }
-        .status-stale { background-color: #f3f4f6; color: #374151; }
-        
-        /* ==================== CUSTOM WARNING POPUPS ==================== */
-        .warning-modal-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.7);
-            display: none;
-            align-items: center;
-            justify-content: center;
-            z-index: 9999;
-            backdrop-filter: blur(5px);
-            animation: fadeInOverlay 0.3s ease;
-        }
-        
-        .warning-modal-overlay.active {
-            display: flex;
-        }
-        
-        .warning-modal-container {
-            background: white;
-            border-radius: 20px;
-            max-width: 500px;
-            width: 90%;
-            overflow: hidden;
-            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
-            animation: slideUpModal 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-        
-        .warning-modal-header {
-            padding: 25px 30px 15px;
-            text-align: center;
-            background: linear-gradient(135deg, #f59e0b, #d97706);
-            color: white;
-            position: relative;
-        }
-        
-        .warning-modal-header::after {
-            content: '';
-            position: absolute;
-            bottom: -20px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 40px;
-            height: 40px;
-            background: white;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 5px 15px rgba(245, 158, 11, 0.3);
-        }
-        
-        .warning-modal-header::before {
-            content: '⚠️';
-            position: absolute;
-            bottom: -20px;
-            left: 50%;
-            transform: translateX(-50%);
-            font-size: 24px;
-            z-index: 2;
-            width: 40px;
-            height: 40px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        
-        .warning-modal-title {
-            font-size: 24px;
-            font-weight: 700;
-            margin-bottom: 8px;
-            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-        }
-        
-        .warning-modal-subtitle {
-            font-size: 15px;
-            opacity: 0.9;
-            font-weight: 500;
-        }
-        
-        .warning-modal-body {
-            padding: 40px 30px 30px;
-            text-align: center;
-        }
-        
-        .warning-modal-message {
-            font-size: 16px;
-            line-height: 1.6;
-            color: #374151;
-            margin-bottom: 25px;
-        }
-        
-        .warning-modal-details {
-            background: #fef3c7;
-            border: 2px dashed #f59e0b;
-            border-radius: 12px;
-            padding: 15px;
-            margin: 20px 0;
-            text-align: left;
-            animation: pulseWarning 2s infinite;
-        }
-        
-        .warning-modal-details p {
-            margin: 8px 0;
-            font-size: 14px;
-            color: #92400e;
-            display: flex;
-            align-items: flex-start;
-        }
-        
-        .warning-modal-details i {
-            margin-right: 10px;
-            margin-top: 2px;
-            color: #d97706;
-        }
-        
-        .warning-modal-actions {
-            display: flex;
-            gap: 15px;
-            justify-content: center;
-            margin-top: 25px;
-        }
-        
-        .warning-modal-btn {
-            padding: 14px 30px;
-            border-radius: 12px;
-            font-weight: 600;
-            font-size: 15px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            border: none;
-            min-width: 120px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-        }
-        
-        .warning-modal-btn-confirm {
-            background: linear-gradient(135deg, #ef4444, #dc2626);
-            color: white;
-            box-shadow: 0 5px 15px rgba(239, 68, 68, 0.3);
-        }
-        
-        .warning-modal-btn-confirm:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(239, 68, 68, 0.4);
-        }
-        
-        .warning-modal-btn-cancel {
-            background: linear-gradient(135deg, #6b7280, #4b5563);
-            color: white;
-            box-shadow: 0 5px 15px rgba(107, 114, 128, 0.3);
-        }
-        
-        .warning-modal-btn-cancel:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(107, 114, 128, 0.4);
-        }
-        
-        .warning-modal-btn-safe {
-            background: linear-gradient(135deg, #10b981, #059669);
-            color: white;
-            box-shadow: 0 5px 15px rgba(16, 185, 129, 0.3);
-        }
-        
-        .warning-modal-btn-safe:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.4);
-        }
-        
-        /* Alert Modal (Simple OK only) */
-        .alert-modal-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.7);
-            display: none;
-            align-items: center;
-            justify-content: center;
-            z-index: 9999;
-            backdrop-filter: blur(5px);
-        }
-        
-        .alert-modal-overlay.active {
-            display: flex;
-        }
-        
-        .alert-modal-container {
-            background: white;
-            border-radius: 20px;
-            max-width: 450px;
-            width: 90%;
-            overflow: hidden;
-            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
-            animation: slideUpModal 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-        
-        .alert-modal-header {
-            padding: 25px 30px 20px;
-            text-align: center;
-            background: linear-gradient(135deg, #3b82f6, #2563eb);
-            color: white;
-        }
-        
-        .alert-modal-icon {
-            font-size: 48px;
-            margin-bottom: 15px;
-            color: white;
-        }
-        
-        .alert-modal-title {
-            font-size: 22px;
-            font-weight: 700;
-            margin-bottom: 5px;
-        }
-        
-        .alert-modal-body {
-            padding: 30px;
-            text-align: center;
-        }
-        
-        .alert-modal-message {
-            font-size: 16px;
-            line-height: 1.6;
-            color: #374151;
-            margin-bottom: 25px;
-        }
-        
-        .alert-modal-actions {
-            display: flex;
-            gap: 15px;
-            justify-content: center;
-        }
-        
-        .alert-modal-btn {
-            padding: 14px 30px;
-            border-radius: 12px;
-            font-weight: 600;
-            font-size: 15px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            border: none;
-            min-width: 120px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-        }
-        
-        .alert-modal-btn-ok {
-            background: linear-gradient(135deg, #3b82f6, #2563eb);
-            color: white;
-            box-shadow: 0 5px 15px rgba(59, 130, 246, 0.3);
-        }
-        
-        .alert-modal-btn-ok:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(59, 130, 246, 0.4);
-        }
-        
-        /* Error Alert */
-        .alert-error .alert-modal-header {
-            background: linear-gradient(135deg, #ef4444, #dc2626);
-        }
-        
-        .alert-error .alert-modal-btn-ok {
-            background: linear-gradient(135deg, #ef4444, #dc2626);
-            box-shadow: 0 5px 15px rgba(239, 68, 68, 0.3);
-        }
-        
-        .alert-error .alert-modal-btn-ok:hover {
-            box-shadow: 0 8px 20px rgba(239, 68, 68, 0.4);
-        }
-        
-        /* Warning Alert */
-        .alert-warning .alert-modal-header {
-            background: linear-gradient(135deg, #f59e0b, #d97706);
-        }
-        
-        .alert-warning .alert-modal-btn-ok {
-            background: linear-gradient(135deg, #f59e0b, #d97706);
-            box-shadow: 0 5px 15px rgba(245, 158, 11, 0.3);
-        }
-        
-        .alert-warning .alert-modal-btn-ok:hover {
-            box-shadow: 0 8px 20px rgba(245, 158, 11, 0.4);
-        }
-        
-        /* Success Alert */
-        .alert-success .alert-modal-header {
-            background: linear-gradient(135deg, #10b981, #059669);
-        }
-        
-        .alert-success .alert-modal-btn-ok {
-            background: linear-gradient(135deg, #10b981, #059669);
-            box-shadow: 0 5px 15px rgba(16, 185, 129, 0.3);
-        }
-        
-        .alert-success .alert-modal-btn-ok:hover {
-            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.4);
-        }
-        
-        /* Extreme Warning */
-        .extreme-warning .warning-modal-header {
-            background: linear-gradient(135deg, #ef4444, #991b1b);
-            animation: extremeWarningHeader 2s infinite;
-        }
-        
-        @keyframes extremeWarningHeader {
-            0%, 100% { 
-                background: linear-gradient(135deg, #ef4444, #991b1b);
-            }
-            50% { 
-                background: linear-gradient(135deg, #f87171, #dc2626);
-            }
-        }
-        
-        @keyframes fadeInOverlay {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-        
-        @keyframes slideUpModal {
-            from {
-                opacity: 0;
-                transform: translateY(60px) scale(0.9);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
-        }
-        
-        @keyframes pulseWarning {
-            0%, 100% { border-color: #f59e0b; }
-            50% { border-color: #fbbf24; }
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title> Selov Facebook Share Tool</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+  * { font-family: 'Inter', system-ui, sans-serif; }
 
-        /* ==================== PROCESS CARDS FIX ==================== */
-/* Ensure process cards container doesn't overflow */
-#active-processes, #recent-processes {
-    max-height: 500px; /* Maximum height before scrolling */
-    overflow-y: auto; /* Add scrollbar when needed */
-    min-height: 100px; /* Minimum height */
-}
+  :root {
+    --bg-0: #0a0e1a;
+    --bg-1: #111827;
+    --accent-1: #6366f1;
+    --accent-2: #a855f7;
+    --accent-3: #06b6d4;
+    --glass: rgba(255,255,255,0.05);
+    --glass-border: rgba(255,255,255,0.08);
+  }
 
-/* Individual process card styling for better balance */
-.process-card {
-    margin-bottom: 12px;
-    max-width: 100%;
-    word-wrap: break-word; /* Break long words */
-    overflow-wrap: break-word;
-}
+  html, body { background: #0a0e1a; color: #e5e7eb; }
 
-/* Make sure process links don't overflow */
-.process-card .truncate {
-    white-space: nowrap;
+  /* animated ambient background */
+  .ambient {
+    position: fixed; inset: 0; z-index: -2; overflow: hidden;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 0%, rgba(99,102,241,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 100%, rgba(168,85,247,0.15), transparent 60%),
+      radial-gradient(ellipse 40% 40% at 50% 50%, rgba(6,182,212,0.08), transparent 60%),
+      #0a0e1a;
+  }
+  .ambient::before, .ambient::after {
+    content: '';
+    position: absolute; border-radius: 50%;
+    filter: blur(90px);
+    animation: drift 22s ease-in-out infinite alternate;
+  }
+  .ambient::before {
+    width: 480px; height: 480px;
+    background: radial-gradient(circle, rgba(99,102,241,0.35), transparent 70%);
+    top: -120px; left: -120px;
+  }
+  .ambient::after {
+    width: 560px; height: 560px;
+    background: radial-gradient(circle, rgba(168,85,247,0.28), transparent 70%);
+    bottom: -180px; right: -160px;
+    animation-delay: -8s;
+  }
+  @keyframes drift {
+    0%   { transform: translate(0,0) scale(1); }
+    100% { transform: translate(60px, 40px) scale(1.15); }
+  }
+
+  /* grain overlay */
+  .grain::after {
+    content: '';
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .glass {
+    background: var(--glass);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid var(--glass-border);
+  }
+
+  .card-shadow {
+    box-shadow:
+      0 1px 0 rgba(255,255,255,0.06) inset,
+      0 20px 60px -10px rgba(0,0,0,0.6),
+      0 0 0 1px rgba(255,255,255,0.03);
+  }
+
+  /* gradient text */
+  .grad-text {
+    background: linear-gradient(135deg, #818cf8 0%, #c084fc 50%, #22d3ee 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* navbar */
+  .navbar {
+    backdrop-filter: blur(20px) saturate(180%);
+    background: rgba(10,14,26,0.7);
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .navbar-scrolled {
+    background: rgba(10,14,26,0.9);
+    box-shadow: 0 4px 30px rgba(0,0,0,0.5);
+    border-bottom-color: rgba(99,102,241,0.15);
+  }
+  .nav-link {
+    position: relative;
+    padding: 8px 16px;
+    color: #94a3b8;
+    font-weight: 500;
+    transition: all 0.25s ease;
+    border-radius: 8px;
+  }
+  .nav-link:hover { color: #e5e7eb; background: rgba(255,255,255,0.04); }
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    bottom: 4px; left: 50%;
+    width: 0; height: 2px;
+    background: linear-gradient(90deg, #6366f1, #a855f7);
+    border-radius: 2px;
+    transition: all 0.3s ease;
+    transform: translateX(-50%);
+  }
+  .nav-link:hover::after { width: 40%; }
+  .nav-link.active { color: #c7d2fe; }
+  .nav-link.active::after { width: 60%; }
+
+  /* buttons */
+  .btn-primary {
+    background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+    position: relative;
     overflow: hidden;
-    text-overflow: ellipsis;
-    display: block;
-    max-width: 100%;
-}
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 8px 24px -8px rgba(99,102,241,0.6);
+  }
+  .btn-primary::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, #818cf8 0%, #c084fc 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .btn-primary:hover::before { opacity: 1; }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px -8px rgba(168,85,247,0.7);
+  }
+  .btn-primary > * { position: relative; z-index: 1; }
 
-/* Process status badge - ensure it stays in one line */
-.status-badge {
+  /* inputs */
+  .input-field {
+    background: rgba(0,0,0,0.35);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #e5e7eb;
+    transition: all 0.25s ease;
+  }
+  .input-field::placeholder { color: #4b5563; }
+  .input-field:focus {
+    outline: none;
+    border-color: #6366f1;
+    background: rgba(0,0,0,0.5);
+    box-shadow: 0 0 0 4px rgba(99,102,241,0.15);
+  }
+
+  /* animations */
+  .fade-in { animation: fadeIn 0.6s ease-out; }
+  .slide-in-right { animation: slideInRight 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+  .slide-in-left { animation: slideInLeft 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideInRight { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
+  @keyframes slideInLeft  { from { opacity: 0; transform: translateX(-30px); } to { opacity: 1; transform: none; } }
+  @keyframes slideDown    { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+  @keyframes fadeInUp     { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+
+  .pulse {
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 8px 24px -8px rgba(99,102,241,0.6), 0 0 0 0 rgba(99,102,241,0.4); }
+    50%      { box-shadow: 0 8px 24px -8px rgba(168,85,247,0.8), 0 0 0 12px rgba(168,85,247,0); }
+  }
+
+  /* switch */
+  .switch { position: relative; display: inline-block; width: 60px; height: 34px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; cursor: pointer; inset: 0;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.1);
+    transition: .4s;
+  }
+  .slider:before {
+    content: ""; position: absolute;
+    height: 26px; width: 26px;
+    left: 3px; bottom: 3px;
+    background: #fff;
+    transition: .4s;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  }
+  input:checked + .slider {
+    background: linear-gradient(90deg, #6366f1, #a855f7);
+    border-color: transparent;
+  }
+  input:checked + .slider:before { transform: translateX(26px); }
+  .slider.round { border-radius: 34px; }
+  .slider.round:before { border-radius: 50%; }
+
+  /* hamburger */
+  .hamburger span { display: block; width: 24px; height: 2px; background: #e5e7eb; margin-bottom: 6px; transition: all 0.3s ease; border-radius: 2px; }
+  .hamburger span:last-child { margin-bottom: 0; }
+  .hamburger.active span:nth-child(1) { transform: rotate(45deg) translate(5px, 5px); }
+  .hamburger.active span:nth-child(2) { opacity: 0; }
+  .hamburger.active span:nth-child(3) { transform: rotate(-45deg) translate(7px, -6px); }
+
+  .mobile-menu { animation: slideDown 0.3s ease-out; }
+
+  /* number quick buttons */
+  .number-btn {
+    transition: all 0.2s ease;
+    background: rgba(255,255,255,0.06);
+    color: #cbd5e1;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .number-btn:hover {
+    background: rgba(99,102,241,0.2);
+    border-color: rgba(99,102,241,0.4);
+    color: #e0e7ff;
+    transform: scale(1.05);
+  }
+  .number-btn:active { transform: scale(0.95); }
+
+  /* process cards */
+  .process-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    transition: all 0.3s ease;
+  }
+  .process-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(99,102,241,0.3);
+    box-shadow: 0 10px 30px -10px rgba(99,102,241,0.4);
+  }
+  .process-card.new-process { animation: fadeInUp 0.3s ease-out; }
+
+  .progress-bar-fill { transition: width 0.5s ease-in-out; }
+
+  /* status badges */
+  .status-badge {
+    font-size: 0.7rem;
+    padding: 0.22rem 0.65rem;
+    border-radius: 9999px;
+    font-weight: 600;
     white-space: nowrap;
-    flex-shrink: 0; /* Prevent badge from shrinking */
-    margin-left: 8px; /* Add some spacing */
-}
-
-/* Container for process info - flex layout */
-.process-card > div:first-child {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 12px; /* Add gap between elements */
-}
-
-/* Process user info container */
-.process-card > div:first-child > div:first-child {
-    flex: 1; /* Take available space */
-    min-width: 0; /* Allow text truncation */
-}
-
-/* Responsive adjustments for process cards */
-@media (max-width: 640px) {
-    .process-card {
-        padding: 12px;
-        font-size: 14px;
-    }
-    
-    .status-badge {
-        font-size: 0.65rem;
-        padding: 0.15rem 0.5rem;
-    }
-    
-    .process-card > div:first-child {
-        flex-direction: column;
-        gap: 8px;
-    }
-    
-    .process-card > div:first-child > div:first-child {
-        width: 100%;
-    }
-    
-    .status-badge {
-        align-self: flex-start; /* Align badge to start on mobile */
-    }
-}
-
-/* Scrollbar styling for process containers */
-#active-processes::-webkit-scrollbar,
-#recent-processes::-webkit-scrollbar {
-    width: 6px;
-}
-
-#active-processes::-webkit-scrollbar-track,
-#recent-processes::-webkit-scrollbar-track {
-    background: #f1f1f1;
-    border-radius: 3px;
-}
-
-#active-processes::-webkit-scrollbar-thumb,
-#recent-processes::-webkit-scrollbar-thumb {
-    background: #c1c1c1;
-    border-radius: 3px;
-}
-
-#active-processes::-webkit-scrollbar-thumb:hover,
-#recent-processes::-webkit-scrollbar-thumb:hover {
-    background: #a8a8a8;
-}
-
-/* Animation for new process cards */
-@keyframes fadeInUp {
-    from {
-        opacity: 0;
-        transform: translateY(20px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-/* Apply animation to new process cards */
-.process-card.new-process {
-    animation: fadeInUp 0.3s ease-out;
-}
-
-/* Empty state styling */
-#no-active-processes, #no-recent-processes {
-    padding: 60px 20px;
-    background: linear-gradient(135deg, #f8f9fa, #e9ecef);
-    border-radius: 12px;
-    border: 2px dashed #dee2e6;
-}
-
-/* Process ID styling */
-.process-card .text-xs span {
+    flex-shrink: 0;
     display: inline-flex;
     align-items: center;
-    background: #f3f4f6;
-    padding: 2px 8px;
-    border-radius: 10px;
-    font-family: monospace;
-}
-    </style>
+  }
+  .status-initializing    { background: rgba(245,158,11,0.15);  color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
+  .status-extracting_token{ background: rgba(59,130,246,0.15);  color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); }
+  .status-sharing         { background: rgba(16,185,129,0.15);  color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
+  .status-completed       { background: rgba(34,197,94,0.15);   color: #4ade80; border: 1px solid rgba(34,197,94,0.3); }
+  .status-failed          { background: rgba(239,68,68,0.15);   color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+  .status-stale           { background: rgba(148,163,184,0.15); color: #94a3b8; border: 1px solid rgba(148,163,184,0.3); }
+
+  /* modals */
+  .warning-modal-overlay, .alert-modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(5,8,16,0.8);
+    display: none; align-items: center; justify-content: center;
+    z-index: 9999;
+    backdrop-filter: blur(8px);
+    padding: 1rem;
+  }
+  .warning-modal-overlay.active, .alert-modal-overlay.active { display: flex; }
+
+  .warning-modal-container, .alert-modal-container {
+    background: linear-gradient(180deg, #151b2b 0%, #0f1420 100%);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    max-width: 500px; width: 100%;
+    overflow: hidden;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.03);
+    animation: modalIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: translateY(30px) scale(0.95); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  .warning-modal-header {
+    padding: 28px 30px 22px;
+    text-align: center;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: white;
+    position: relative;
+  }
+  .warning-modal-title { font-size: 22px; font-weight: 800; margin-bottom: 6px; letter-spacing: 0.3px; }
+  .warning-modal-subtitle { font-size: 14px; opacity: 0.95; font-weight: 500; }
+  .warning-modal-body { padding: 30px; }
+  .warning-modal-message {
+    font-size: 15px; line-height: 1.6;
+    color: #cbd5e1;
+    margin-bottom: 20px;
+    text-align: center;
+    white-space: pre-line;
+  }
+  .warning-modal-details {
+    background: rgba(245,158,11,0.1);
+    border: 1px solid rgba(245,158,11,0.3);
+    border-radius: 12px;
+    padding: 14px;
+    margin: 16px 0;
+  }
+  .warning-modal-details p {
+    margin: 6px 0; font-size: 13px;
+    color: #fbbf24;
+    display: flex; align-items: flex-start;
+    line-height: 1.5;
+  }
+  .warning-modal-details i { margin-right: 10px; margin-top: 3px; flex-shrink: 0; }
+
+  .warning-modal-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 22px; }
+
+  .warning-modal-btn, .alert-modal-btn {
+    padding: 12px 22px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    border: 1px solid transparent;
+    min-width: 110px;
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: 8px;
+  }
+  .warning-modal-btn-confirm {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: white;
+  }
+  .warning-modal-btn-confirm:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(239,68,68,0.4); }
+  .warning-modal-btn-cancel {
+    background: rgba(255,255,255,0.08);
+    color: #cbd5e1;
+    border-color: rgba(255,255,255,0.1);
+  }
+  .warning-modal-btn-cancel:hover { background: rgba(255,255,255,0.12); }
+  .warning-modal-btn-safe {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: white;
+  }
+  .warning-modal-btn-safe:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(16,185,129,0.4); }
+
+  .alert-modal-header {
+    padding: 26px 30px 18px;
+    text-align: center;
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    color: white;
+  }
+  .alert-modal-icon { font-size: 42px; margin-bottom: 10px; }
+  .alert-modal-title { font-size: 20px; font-weight: 800; }
+  .alert-modal-body { padding: 26px 30px 28px; text-align: center; }
+  .alert-modal-message { font-size: 15px; line-height: 1.6; color: #cbd5e1; margin-bottom: 22px; }
+  .alert-modal-btn-ok { background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; }
+  .alert-modal-btn-ok:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(59,130,246,0.4); }
+
+  .alert-error .alert-modal-header { background: linear-gradient(135deg, #ef4444, #dc2626); }
+  .alert-error .alert-modal-btn-ok { background: linear-gradient(135deg, #ef4444, #dc2626); }
+  .alert-warning .alert-modal-header { background: linear-gradient(135deg, #f59e0b, #d97706); }
+  .alert-warning .alert-modal-btn-ok { background: linear-gradient(135deg, #f59e0b, #d97706); }
+  .alert-success .alert-modal-header { background: linear-gradient(135deg, #10b981, #059669); }
+  .alert-success .alert-modal-btn-ok { background: linear-gradient(135deg, #10b981, #059669); }
+
+  .extreme-warning .warning-modal-header {
+    background: linear-gradient(135deg, #ef4444, #991b1b);
+    animation: extremePulse 1.5s ease-in-out infinite;
+  }
+  @keyframes extremePulse {
+    0%, 100% { filter: brightness(1); }
+    50%      { filter: brightness(1.25); }
+  }
+
+  /* process containers */
+  #active-processes, #recent-processes {
+    max-height: 500px;
+    overflow-y: auto;
+    min-height: 100px;
+    padding-right: 4px;
+  }
+  #active-processes::-webkit-scrollbar, #recent-processes::-webkit-scrollbar { width: 6px; }
+  #active-processes::-webkit-scrollbar-track, #recent-processes::-webkit-scrollbar-track { background: transparent; }
+  #active-processes::-webkit-scrollbar-thumb, #recent-processes::-webkit-scrollbar-thumb {
+    background: rgba(99,102,241,0.3); border-radius: 3px;
+  }
+  #active-processes::-webkit-scrollbar-thumb:hover, #recent-processes::-webkit-scrollbar-thumb:hover {
+    background: rgba(99,102,241,0.5);
+  }
+
+  .process-card > div:first-child { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .process-card > div:first-child > div:first-child { flex: 1; min-width: 0; }
+  .process-card .truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 100%; }
+
+  #no-active-processes, #no-recent-processes {
+    padding: 50px 20px;
+    background: rgba(255,255,255,0.02);
+    border-radius: 12px;
+    border: 1px dashed rgba(255,255,255,0.1);
+    color: #64748b;
+  }
+
+  /* section heading line */
+  .section-heading {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 700;
+  }
+  .section-heading::after {
+    content: '';
+    display: inline-block;
+    width: 40px; height: 2px;
+    background: linear-gradient(90deg, #6366f1, transparent);
+    border-radius: 2px;
+  }
+
+  /* link colors */
+  a.link-accent { color: #818cf8; text-decoration: underline; text-underline-offset: 3px; transition: color .2s; }
+  a.link-accent:hover { color: #c084fc; }
+
+  @media (max-width: 640px) {
+    .process-card > div:first-child { flex-direction: column; gap: 8px; }
+    .status-badge { align-self: flex-start; }
+    .warning-modal-actions { flex-direction: column; }
+    .warning-modal-btn, .alert-modal-btn { width: 100%; }
+  }
+</style>
 </head>
-<body class="gradient-bg min-h-screen pt-16">
-    <!-- Animated Navbar -->
-    <nav class="navbar fixed top-0 left-0 right-0 z-50 px-4 md:px-8 py-4">
-        <div class="max-w-6xl mx-auto">
-            <div class="flex items-center justify-between">
-                <!-- Logo -->
-                <div class="flex items-center space-x-3">
-                    <div class="w-10 h-10 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 flex items-center justify-center">
-                        <i class="fas fa-share-alt text-white"></i>
-                    </div>
-                    <div>
-                        <h1 class="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                            FB Share Tool
-                        </h1>
-                        <p class="text-xs text-gray-500">Auto Share Posts</p>
-                    </div>
-                </div>
-                
-                <!-- Desktop Navigation -->
-                <div class="hidden md:flex items-center space-x-1">
-                    <a href="#home" class="nav-link active" data-section="home-content">
-                        <i class="fas fa-home mr-2"></i>Home
-                    </a>
-                    <a href="#share-tool" class="nav-link" data-section="share-content">
-                        <i class="fas fa-share-alt mr-2"></i>Share Tool
-                    </a>
-                    <a href="#instructions" class="nav-link" data-section="instructions">
-                        <i class="fas fa-info-circle mr-2"></i>Instructions
-                    </a>
-                    <a href="#disclaimer" class="nav-link" data-section="disclaimer">
-                        <i class="fas fa-exclamation-triangle mr-2"></i>Disclaimer
-                    </a>
-                    <a href="#stats" class="nav-link" data-section="stats">
-                        <i class="fas fa-chart-bar mr-2"></i>Stats
-                    </a>
-                    <a href="#dashboard" class="nav-link" data-section="process-dashboard">
-                        <i class="fas fa-tachometer-alt mr-2"></i>Live Dashboard
-                    </a>
-                </div>
-                
-                <!-- Mobile Menu Button -->
-                <button id="mobile-menu-button" class="md:hidden hamburger">
-                    <span class="block w-6 h-0.5 bg-gray-700 mb-1.5 transition-all"></span>
-                    <span class="block w-6 h-0.5 bg-gray-700 mb-1.5 transition-all"></span>
-                    <span class="block w-6 h-0.5 bg-gray-700 transition-all"></span>
-                </button>
-            </div>
-            
-            <!-- Mobile Navigation -->
-            <div id="mobile-menu" class="hidden md:hidden mt-4 mobile-menu">
-                <div class="bg-white rounded-xl shadow-lg p-4 space-y-2">
-                    <a href="#home" class="block p-3 rounded-lg hover:bg-gray-100 transition-all" data-section="home-content">
-                        <i class="fas fa-home mr-3 text-blue-600"></i>Home
-                    </a>
-                    <a href="#share-tool" class="block p-3 rounded-lg hover:bg-gray-100 transition-all" data-section="share-content">
-                        <i class="fas fa-share-alt mr-3 text-purple-600"></i>Share Tool
-                    </a>
-                    <a href="#instructions" class="block p-3 rounded-lg hover:bg-gray-100 transition-all" data-section="instructions">
-                        <i class="fas fa-info-circle mr-3 text-green-600"></i>Instructions
-                    </a>
-                    <a href="#disclaimer" class="block p-3 rounded-lg hover:bg-gray-100 transition-all" data-section="disclaimer">
-                        <i class="fas fa-exclamation-triangle mr-3 text-yellow-600"></i>Disclaimer
-                    </a>
-                    <a href="#stats" class="block p-3 rounded-lg hover:bg-gray-100 transition-all" data-section="stats">
-                        <i class="fas fa-chart-bar mr-3 text-indigo-600"></i>Stats
-                    </a>
-                    <a href="#dashboard" class="block p-3 rounded-lg hover:bg-gray-100 transition-all" data-section="process-dashboard">
-                        <i class="fas fa-tachometer-alt mr-3 text-teal-600"></i>Live Dashboard
-                    </a>
-                </div>
-            </div>
-        </div>
-    </nav>
+<body class="min-h-screen pt-20 grain">
 
-    <div id="warning-modal" class="warning-modal-overlay">
-        <div class="warning-modal-container">
-            <div class="warning-modal-header">
-                <div class="warning-modal-title">⚠️ WARNING</div>
-                <div class="warning-modal-subtitle" id="warning-modal-subtitle">Please confirm your action</div>
-            </div>
-            <div class="warning-modal-body">
-                <div class="warning-modal-message" id="warning-modal-message"></div>
-                <div class="warning-modal-details" id="warning-modal-details" style="display: none;"></div>
-                <div class="warning-modal-actions">
-                    <button class="warning-modal-btn warning-modal-btn-confirm" id="warning-modal-confirm">
-                        <i class="fas fa-check-circle"></i> CONTINUE
-                    </button>
-                    <button class="warning-modal-btn warning-modal-btn-cancel" id="warning-modal-cancel">
-                        <i class="fas fa-times-circle"></i> CANCEL
-                    </button>
-                    <button class="warning-modal-btn warning-modal-btn-safe" id="warning-modal-safe" style="display: none;">
-                        <i class="fas fa-shield-alt"></i> USE SAFE SETTINGS
-                    </button>
-                </div>
-            </div>
+<div class="ambient"></div>
+
+<!-- NAVBAR -->
+<nav class="navbar fixed top-0 left-0 right-0 z-50 px-4 md:px-8 py-3">
+  <div class="max-w-6xl mx-auto">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+          <i class="fas fa-share-alt text-white"></i>
         </div>
+        <div>
+          <h1 class="text-lg font-bold grad-text leading-tight">FB Share Tool</h1>
+          <p class="text-[11px] text-gray-500 leading-tight">Auto Share Posts</p>
+        </div>
+      </div>
+
+      <div class="hidden md:flex items-center space-x-1">
+        <a href="#home" class="nav-link active" data-section="home-content"><i class="fas fa-home mr-2"></i>Home</a>
+        <a href="#share-tool" class="nav-link" data-section="share-content"><i class="fas fa-share-alt mr-2"></i>Share Tool</a>
+        <a href="#instructions" class="nav-link" data-section="instructions"><i class="fas fa-info-circle mr-2"></i>Instructions</a>
+        <a href="#disclaimer" class="nav-link" data-section="disclaimer"><i class="fas fa-exclamation-triangle mr-2"></i>Disclaimer</a>
+        <a href="#stats" class="nav-link" data-section="stats"><i class="fas fa-chart-bar mr-2"></i>Stats</a>
+        <a href="#dashboard" class="nav-link" data-section="process-dashboard"><i class="fas fa-tachometer-alt mr-2"></i>Dashboard</a>
+      </div>
+
+      <button id="mobile-menu-button" class="md:hidden hamburger p-2">
+        <span></span><span></span><span></span>
+      </button>
     </div>
 
-    <div id="alert-modal" class="alert-modal-overlay">
-        <div class="alert-modal-container">
-            <div class="alert-modal-header">
-                <div class="alert-modal-icon" id="alert-modal-icon">ℹ️</div>
-                <div class="alert-modal-title" id="alert-modal-title">Information</div>
-            </div>
-            <div class="alert-modal-body">
-                <div class="alert-modal-message" id="alert-modal-message"></div>
-                <div class="alert-modal-actions">
-                    <button class="alert-modal-btn alert-modal-btn-ok" id="alert-modal-ok">
-                        <i class="fas fa-check"></i> OK
-                    </button>
-                </div>
-            </div>
-        </div>
+    <div id="mobile-menu" class="hidden md:hidden mt-3 mobile-menu">
+      <div class="glass rounded-xl p-3 space-y-1">
+        <a href="#home" class="block p-3 rounded-lg hover:bg-white/5 transition-all text-gray-300" data-section="home-content"><i class="fas fa-home mr-3 text-indigo-400"></i>Home</a>
+        <a href="#share-tool" class="block p-3 rounded-lg hover:bg-white/5 transition-all text-gray-300" data-section="share-content"><i class="fas fa-share-alt mr-3 text-purple-400"></i>Share Tool</a>
+        <a href="#instructions" class="block p-3 rounded-lg hover:bg-white/5 transition-all text-gray-300" data-section="instructions"><i class="fas fa-info-circle mr-3 text-green-400"></i>Instructions</a>
+        <a href="#disclaimer" class="block p-3 rounded-lg hover:bg-white/5 transition-all text-gray-300" data-section="disclaimer"><i class="fas fa-exclamation-triangle mr-3 text-yellow-400"></i>Disclaimer</a>
+        <a href="#stats" class="block p-3 rounded-lg hover:bg-white/5 transition-all text-gray-300" data-section="stats"><i class="fas fa-chart-bar mr-3 text-cyan-400"></i>Stats</a>
+        <a href="#dashboard" class="block p-3 rounded-lg hover:bg-white/5 transition-all text-gray-300" data-section="process-dashboard"><i class="fas fa-tachometer-alt mr-3 text-teal-400"></i>Dashboard</a>
+      </div>
     </div>
-
-    <div class="max-w-6xl mx-auto p-4 md:p-8">
-        <!-- Header -->
-        <header class="text-center mb-10 fade-in">
-            <h1 class="text-4xl md:text-5xl font-bold text-white mb-4 slide-in-right">
-                <i class="fab fa-facebook mr-3"></i>Facebook Share Tool
-            </h1>
-            <p class="text-white/80 text-lg max-w-2xl mx-auto slide-in-left">
-                Automatically share Facebook posts using your account. Enter your cookie and post link to start.
-            </p>
-        </header>
-
-        <!-- Main Card -->
-        <div class="bg-white rounded-2xl card-shadow overflow-hidden fade-in">
-            <!-- Stats Section -->
-            <div id="stats" class="p-6 hidden">
-                <h2 class="text-2xl font-bold text-gray-800 mb-6">
-                    <i class="fas fa-chart-bar mr-3 text-indigo-600"></i>Statistics & Settings
-                </h2>
-                
-                <div class="grid md:grid-cols-3 gap-6 mb-8">
-                    <div class="bg-gradient-to-br from-blue-50 to-indigo-100 p-6 rounded-xl border border-blue-200">
-                        <div class="flex items-center justify-between mb-4">
-                            <div>
-                                <h3 class="font-bold text-gray-800">Total Shares</h3>
-                                <p class="text-3xl font-bold text-blue-600" id="total-shares">0</p>
-                            </div>
-                            <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center">
-                                <i class="fas fa-share-alt text-blue-600 text-xl"></i>
-                            </div>
-                        </div>
-                        <p class="text-sm text-gray-600">All-time shared posts</p>
-                    </div>
-                    
-                    <div class="bg-gradient-to-br from-purple-50 to-pink-100 p-6 rounded-xl border border-purple-200">
-                        <div class="flex items-center justify-between mb-4">
-                            <div>
-                                <h3 class="font-bold text-gray-800">Success Rate</h3>
-                                <p class="text-3xl font-bold text-purple-600" id="success-rate">100%</p>
-                            </div>
-                            <div class="w-12 h-12 rounded-full bg-purple-100 flex items-center justify-center">
-                                <i class="fas fa-check-circle text-purple-600 text-xl"></i>
-                            </div>
-                        </div>
-                        <p class="text-sm text-gray-600">Successful shares</p>
-                    </div>
-                    
-                    <div class="bg-gradient-to-br from-green-50 to-emerald-100 p-6 rounded-xl border border-green-200">
-                        <div class="flex items-center justify-between mb-4">
-                            <div>
-                                <h3 class="font-bold text-gray-800">Default Delay</h3>
-                                <p class="text-3xl font-bold text-green-600" id="default-delay">1ms</p>
-                            </div>
-                            <div class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center">
-                                <i class="fas fa-clock text-green-600 text-xl"></i>
-                            </div>
-                        </div>
-                        <p class="text-sm text-gray-600">Between each share</p>
-                    </div>
-                </div>
-                
-                <div class="bg-gray-50 p-6 rounded-xl">
-                    <h3 class="font-bold text-gray-800 mb-4">Tool Settings</h3>
-                    <div class="space-y-4">
-                        <div>
-                            <label class="block text-gray-700 mb-2">Default Delay (milliseconds)</label>
-                            <div class="flex items-center space-x-4">
-                                <input type="range" min="1" max="1000" step="1" value="1" 
-                                       class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" 
-                                       id="delay-range">
-                                <span class="text-lg font-bold text-blue-600 min-w-[80px]" id="delay-value">1ms</span>
-                            </div>
-                            <div class="flex justify-between text-sm text-gray-500 mt-2">
-                                <span>Instant (1ms)</span>
-                                <span>Fast (500ms)</span>
-                                <span>Slow (1000ms)</span>
-                            </div>
-                            <p class="text-sm text-gray-600 mt-2">
-                                <i class="fas fa-info-circle mr-1"></i>
-                                <strong>Warning:</strong> Very low delays (1ms) may cause rate limiting by Facebook
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Home Content -->
-            <div id="home-content" class="p-6 md:p-8">
-                <div class="slide-in-right">
-                    <h2 class="text-2xl font-bold text-gray-800 mb-6">
-                        Welcome to Facebook Share Tool
-                    </h2>
-                    
-                    <div class="grid md:grid-cols-2 gap-6 mb-8">
-                        <div class="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-xl border border-blue-100 slide-in-left">
-                            <div class="flex items-center mb-4">
-                                <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center mr-4">
-                                    <i class="fas fa-cookie-bite text-blue-600"></i>
-                                </div>
-                                <h3 class="font-bold text-gray-800">Cookie Required</h3>
-                            </div>
-                            <p class="text-gray-600">
-                                You need to provide your Facebook cookie to use this tool. This allows the tool to authenticate with Facebook on your behalf.
-                            </p>
-                        </div>
-                        
-                        <div class="bg-gradient-to-br from-purple-50 to-pink-50 p-6 rounded-xl border border-purple-100 slide-in-right">
-                            <div class="flex items-center mb-4">
-                                <div class="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center mr-4">
-                                    <i class="fas fa-link text-purple-600"></i>
-                                </div>
-                                <h3 class="font-bold text-gray-800">Post Link</h3>
-                            </div>
-                            <p class="text-gray-600">
-                                Enter the full URL of the Facebook post you want to share. Make sure it's a public post or one you have access to.
-                            </p>
-                        </div>
-                    </div>
-                    
-                    <div class="bg-gradient-to-br from-green-50 to-emerald-100 p-6 rounded-xl border border-green-200 slide-in-left">
-                        <div class="flex items-center mb-4">
-                            <div class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center mr-4">
-                                <i class="fas fa-infinity text-green-600"></i>
-                            </div>
-                            <h3 class="font-bold text-gray-800">No Limit Feature</h3>
-                        </div>
-                        <p class="text-gray-600">
-                            <strong>New:</strong> Use the "No Limit" option to share continuously until stopped. Perfect for maximum reach!
-                        </p>
-                        <p class="text-sm text-gray-500 mt-2">
-                            <i class="fas fa-exclamation-triangle mr-1"></i>
-                            Note: Facebook may detect and limit accounts using this feature excessively
-                        </p>
-                    </div>
-                    
-                    <div class="bg-gradient-to-br from-teal-50 to-cyan-100 p-6 rounded-xl border border-teal-200 slide-in-right mt-6">
-                        <div class="flex items-center mb-4">
-                            <div class="w-10 h-10 rounded-full bg-teal-100 flex items-center justify-center mr-4">
-                                <i class="fas fa-tachometer-alt text-teal-600"></i>
-                            </div>
-                            <h3 class="font-bold text-gray-800">Live Process Dashboard</h3>
-                        </div>
-                        <p class="text-gray-600">
-                            <strong>New Feature:</strong> Monitor all active sharing processes in real-time. See what other users are doing!
-                        </p>
-                        <p class="text-sm text-gray-500 mt-2">
-                            <i class="fas fa-eye mr-1"></i>
-                            View progress, success rates, and status of all ongoing shares
-                        </p>
-                    </div>
-                    
-                    <div class="text-center mt-10">
-                        <a href="#share-tool" id="start-btn" class="btn-primary pulse text-white font-bold py-4 px-8 rounded-full inline-flex items-center text-lg">
-                            <i class="fas fa-play-circle mr-3"></i> Start Sharing Tool
-                        </a>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Share Tool Content -->
-            <div id="share-content" class="hidden p-6 md:p-8">
-                <div class="slide-in-right">
-                    <h2 class="text-2xl font-bold text-gray-800 mb-6" id="share-tool">
-                        <i class="fas fa-share-alt mr-3 text-blue-600"></i>Share Tool
-                    </h2>
-                    
-                    <form id="share-form" class="space-y-6">
-                        <div class="slide-in-left">
-                            <label class="block text-gray-700 font-medium mb-2">
-                                <i class="fas fa-cookie-bite mr-2"></i>Facebook Cookie
-                            </label>
-                            <textarea 
-                                id="cookie" 
-                                class="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" 
-                                rows="4" 
-                                placeholder="Paste your Facebook cookie here (e.g., sb=...; datr=...; c_user=...; xs=...; fr=...;)"
-                                required
-                            ></textarea>
-                        </div>
-                        
-                        <div class="slide-in-right">
-                            <label class="block text-gray-700 font-medium mb-2">
-                                <i class="fas fa-link mr-2"></i>Post Link
-                            </label>
-                            <input 
-                                type="url" 
-                                id="link" 
-                                class="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" 
-                                placeholder="https://www.facebook.com/username/posts/123456789"
-                                required
-                            />
-                        </div>
-                        
-                        <!-- No Limit Toggle -->
-                        <div class="slide-in-left">
-                            <div class="flex items-center justify-between p-4 bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl border border-purple-100">
-                                <div class="flex items-center">
-                                    <div class="w-10 h-10 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 flex items-center justify-center mr-4">
-                                        <i class="fas fa-infinity text-white"></i>
-                                    </div>
-                                    <div>
-                                        <h3 class="font-bold text-gray-800">No Limit Mode</h3>
-                                        <p class="text-sm text-gray-600">Share continuously until stopped</p>
-                                    </div>
-                                </div>
-                                <label class="switch">
-                                    <input type="checkbox" id="no-limit-toggle">
-                                    <span class="slider round"></span>
-                                </label>
-                            </div>
-                        </div>
-                        
-                        <div class="grid md:grid-cols-2 gap-6" id="limit-section">
-                            <div class="slide-in-left">
-                                <label class="block text-gray-700 font-medium mb-2">
-                                    <i class="fas fa-bullhorn mr-2"></i>Number of Shares
-                                </label>
-                                <div class="relative">
-                                    <input 
-                                        type="number" 
-                                        id="limit" 
-                                        class="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" 
-                                        min="100" 
-                                        max="10000" 
-                                        value="1000"
-                                        required
-                                    />
-                                    <div class="absolute right-3 top-1/2 transform -translate-y-1/2 flex space-x-1">
-                                        <button type="button" class="w-8 h-8 flex items-center justify-center bg-gray-100 rounded number-btn" onclick="document.getElementById('limit').stepUp(100)">+</button>
-                                        <button type="button" class="w-8 h-8 flex items-center justify-center bg-gray-100 rounded number-btn" onclick="document.getElementById('limit').stepDown(100)">-</button>
-                                    </div>
-                                </div>
-                                <div class="flex justify-between text-sm text-gray-500 mt-2">
-                                    <span>Min: 100</span>
-                                    <span class="font-medium text-blue-600">Default: 1000</span>
-                                    <span>Max: 10,000</span>
-                                </div>
-                                <div class="flex space-x-2 mt-2">
-                                    <button type="button" class="text-xs px-3 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 transition-all" onclick="document.getElementById('limit').value = '500'">500</button>
-                                    <button type="button" class="text-xs px-3 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 transition-all" onclick="document.getElementById('limit').value = '1000'">1,000</button>
-                                    <button type="button" class="text-xs px-3 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 transition-all" onclick="document.getElementById('limit').value = '5000'">5,000</button>
-                                    <button type="button" class="text-xs px-3 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 transition-all" onclick="document.getElementById('limit').value = '10000'">10,000</button>
-                                </div>
-                                <p class="text-sm text-gray-500 mt-2">
-                                    <i class="fas fa-info-circle mr-1"></i>
-                                    For safety, start with 500-1000 shares first
-                                </p>
-                            </div>
-                            
-                            <div class="slide-in-right">
-                                <label class="block text-gray-700 font-medium mb-2">
-                                    <i class="fas fa-clock mr-2"></i>Delay Between Shares (ms)
-                                </label>
-                                <div class="relative">
-                                    <input 
-                                        type="number" 
-                                        id="delay" 
-                                        class="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" 
-                                        min="1" 
-                                        max="10000" 
-                                        value="1"
-                                        step="1"
-                                        required
-                                    />
-                                    <div class="absolute right-3 top-1/2 transform -translate-y-1/2">
-                                        <span class="text-gray-500">ms</span>
-                                    </div>
-                                </div>
-                                <div class="flex space-x-2 mt-2">
-                                    <button type="button" class="text-xs px-3 py-1 bg-purple-100 text-purple-700 rounded hover:bg-purple-200 transition-all" onclick="document.getElementById('delay').value = '1'">1ms</button>
-                                    <button type="button" class="text-xs px-3 py-1 bg-purple-100 text-purple-700 rounded hover:bg-purple-200 transition-all" onclick="document.getElementById('delay').value = '100'">100ms</button>
-                                    <button type="button" class="text-xs px-3 py-1 bg-purple-100 text-purple-700 rounded hover:bg-purple-200 transition-all" onclick="document.getElementById('delay').value = '500'">500ms</button>
-                                    <button type="button" class="text-xs px-3 py-1 bg-purple-100 text-purple-700 rounded hover:bg-purple-200 transition-all" onclick="document.getElementById('delay').value = '1000'">1000ms</button>
-                                </div>
-                                <p class="text-sm text-gray-500 mt-2">
-                                    <strong>1ms = Instant</strong> (Fastest but riskiest)
-                                </p>
-                                <div class="mt-1 p-2 bg-yellow-50 border border-yellow-200 rounded">
-                                    <p class="text-xs text-yellow-700">
-                                        <i class="fas fa-exclamation-triangle mr-1"></i>
-                                        <strong>Warning:</strong> 1000+ shares with 1ms delay may get account blocked
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div class="pt-4 slide-in-left">
-                            <button 
-                                type="submit" 
-                                class="btn-primary pulse text-white font-bold py-4 px-8 rounded-lg w-full flex items-center justify-center text-lg"
-                                id="submit-btn"
-                            >
-                                <i class="fas fa-rocket mr-3"></i> Start Mass Sharing
-                            </button>
-                            <p class="text-center text-sm text-gray-500 mt-2">
-                                <i class="fas fa-calculator mr-1"></i>
-                                Estimated time: <span id="estimated-time">0s</span>
-                            </p>
-                        </div>
-                    </form>
-                    
-                    <!-- Result Display -->
-                    <div id="result" class="mt-8 p-6 rounded-xl border border-gray-200 hidden">
-                        <h3 class="font-bold text-gray-800 mb-4">
-                            <i class="fas fa-chart-line mr-2"></i>Results
-                        </h3>
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p id="result-message" class="text-lg"></p>
-                                <p id="result-details" class="text-gray-600 mt-2"></p>
-                                <div class="mt-3 flex items-center space-x-4">
-                                    <span class="text-sm text-gray-500">
-                                        <i class="fas fa-clock mr-1"></i>Delay used: <span id="result-delay"></span>
-                                    </span>
-                                    <span class="text-sm text-gray-500">
-                                        <i class="fas fa-share-alt mr-1"></i>Success rate: <span id="result-rate"></span>
-                                    </span>
-                                    <span class="text-sm text-gray-500" id="mode-indicator">
-                                        <i class="fas fa-infinity mr-1"></i>Mode: <span id="mode-text">Limited</span>
-                                    </span>
-                                </div>
-                            </div>
-                            <div id="result-icon" class="text-4xl"></div>
-                        </div>
-                    </div>
-
-                    <div id="loading" class="loading mt-8 p-6 rounded-xl border border-gray-200">
-                        <div class="flex items-center">
-                            <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mr-4"></div>
-                            <div>
-                                <p class="font-medium text-gray-800" id="loading-title">Processing your request...</p>
-                                <p class="text-gray-600 text-sm" id="loading-description">Preparing to share posts</p>
-                                <p class="text-blue-600 text-sm font-medium mt-1" id="remaining-shares"></p>
-                            </div>
-                        </div>
-                        <div class="mt-4 bg-gray-200 rounded-full h-2">
-                            <div id="progress-bar" class="bg-gradient-to-r from-blue-500 to-purple-500 h-2 rounded-full w-0 transition-all duration-300"></div>
-                        </div>
-                        <div class="mt-4 text-center">
-                            <button id="stop-button" class="bg-red-500 hover:bg-red-600 text-white py-2 px-6 rounded-lg hidden">
-                                <i class="fas fa-stop mr-2"></i>Stop Sharing
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-       
-            <div id="instructions" class="hidden p-6 md:p-8">
-                <div class="slide-in-right">
-                    <h2 class="text-2xl font-bold text-gray-800 mb-6">
-                        <i class="fas fa-info-circle mr-3 text-blue-600"></i>Instructions
-                    </h2>
-                    
-                    <div class="space-y-6">
-  <div class="p-5 bg-blue-50 rounded-xl slide-in-left">
-    <h3 class="font-bold text-gray-800 mb-2 flex items-center">
-      <span class="bg-blue-600 text-white rounded-full w-6 h-6 flex items-center justify-center mr-3">1</span>
-      Paano Kumuha ng Facebook Cookie (Android)
-    </h3>
-
-    <ol class="list-decimal pl-10 space-y-2 text-gray-600">
-      <li>
-        I-download ang Kiwi Browser  
-        <br>
-        Ito ang browser na kailangan para makapag-install ng extensions sa Android  
-        <br>
-        ➜ <a href="https://kiwi-browser.en.uptodown.com/android/download" target="_blank" class="text-blue-600 underline">kiwi browser</a>
-      </li>
-
-      <li>
-        I-download ang extension  
-        <br>
-        Hanapin at i-download ito  
-        <br>
-        ➜ <a href="https://www.mediafire.com/file/nhpfjf09av04czh/biarutilityfbv1.2.0.crx/file" target="_blank" class="text-blue-600 underline">cookies</a>
-      </li>
-
-      <li>
-        Mag-log in sa Facebook  
-        <br>
-        Gamitin ang Kiwi Browser at siguraduhing naka-login muna ang Facebook account.
-      </li>
-
-      <li>
-        Buksan ang Extensions menu  
-        <br>
-        I-tap ang 3 dots sa upper right ng browser, pagkatapos piliin ang <b>Extensions</b>.
-      </li>
-
-      <li>
-        Mag-add ng extension  
-        <br>
-        Sa Extensions page, pindutin ang <b>[ + from .zip / .crx / .user.js ]</b>.
-      </li>
-
-      <li>
-        Piliin ang na-download na file  
-        <br>
-        Piliin ang extension file mula sa downloads. Lalabas ito sa extensions list kapag successful.
-      </li>
-
-      <li>
-        Buksan ang extension sa Facebook  
-        <br>
-        Bumalik sa Facebook tab, i-tap ulit ang 3 dots, at sa pinakababa makikita ang <b>Advanced Cookie Exporter & Token Converter</b>.
-      </li>
-
-      <li>
-        Kunin ang cookie  
-        <br>
-        I-click ang extension, piliin ang <b>Cookie String (HTTP Header)</b>, tapos <b>Copy String</b>.  
-        <br>
-        ✔ Ito na ang cookie na gagamitin sa Share Boost.
-      </li>
-    </ol>
   </div>
-                        
-                        <div class="p-5 bg-purple-50 rounded-xl slide-in-right">
-                            <h3 class="font-bold text-gray-800 mb-2 flex items-center">
-                                <span class="bg-purple-600 text-white rounded-full w-6 h-6 flex items-center justify-center mr-3">2</span>
-                                How to Use No Limit Mode
-                            </h3>
-                            <ol class="list-decimal pl-10 space-y-2 text-gray-600">
-                                <li><strong>Toggle ON</strong> the "No Limit Mode" switch</li>
-                                <li>The tool will share continuously until stopped</li>
-                                <li>Maximum safety limit: 1000 shares (to prevent abuse)</li>
-                                <li>You can stop manually anytime using the stop button</li>
-                                <li>The tool auto-stops on Facebook errors</li>
-                            </ol>
-                            <div class="mt-3 p-3 bg-purple-100 rounded-lg">
-                                <p class="text-sm text-purple-700">
-                                    <i class="fas fa-lightbulb mr-2"></i>
-                                    <strong>Tip:</strong> Use No Limit mode with 1ms delay for maximum speed
-                                </p>
-                            </div>
-                        </div>
-                        
-                        <div class="p-5 bg-green-50 rounded-xl slide-in-left">
-                            <h3 class="font-bold text-gray-800 mb-2 flex items-center">
-                                <span class="bg-green-600 text-white rounded-full w-6 h-6 flex items-center justify-center mr-3">3</span>
-                                New: 100-10,000 Shares Limit
-                            </h3>
-                            <ul class="list-disc pl-10 space-y-2 text-gray-600">
-                                <li><strong>100 shares</strong> - Minimum (for testing)</li>
-                                <li><strong>500-1000 shares</strong> - Recommended for beginners</li>
-                                <li><strong>5000 shares</strong> - Medium scale sharing</li>
-                                <li><strong>10,000 shares</strong> - Maximum limit (use with caution)</li>
-                                <li>Quick buttons for common share counts</li>
-                            </ul>
-                            <div class="mt-3 p-3 bg-yellow-100 rounded-lg">
-                                <p class="text-sm text-yellow-700">
-                                    <i class="fas fa-exclamation-triangle mr-2"></i>
-                                    <strong>Warning:</strong> 10,000 shares with 1ms delay = 10 seconds total. Facebook WILL detect this!
-                                </p>
-                            </div>
-                        </div>
-                        
-                        <div class="p-5 bg-teal-50 rounded-xl slide-in-right">
-                            <h3 class="font-bold text-gray-800 mb-2 flex items-center">
-                                <span class="bg-teal-600 text-white rounded-full w-6 h-6 flex items-center justify-center mr-3">4</span>
-                                Live Process Dashboard
-                            </h3>
-                            <ul class="list-disc pl-10 space-y-2 text-gray-600">
-                                <li><strong>Real-time Monitoring</strong> - See all active sharing processes</li>
-                                <li><strong>Multi-user View</strong> - Watch what other users are doing</li>
-                                <li><strong>Progress Tracking</strong> - Live progress bars for each process</li>
-                                <li><strong>Success Rates</strong> - View success rates of ongoing shares</li>
-                                <li><strong>Auto-refresh</strong> - Updates every 5 seconds automatically</li>
-                            </ul>
-                            <div class="mt-3 p-3 bg-teal-100 rounded-lg">
-                                <p class="text-sm text-teal-700">
-                                    <i class="fas fa-eye mr-2"></i>
-                                    <strong>Tip:</strong> Check the Live Dashboard to monitor server activity
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+</nav>
+
+<!-- MODALS -->
+<div id="warning-modal" class="warning-modal-overlay">
+  <div class="warning-modal-container">
+    <div class="warning-modal-header">
+      <div class="warning-modal-title">⚠️ WARNING</div>
+      <div class="warning-modal-subtitle" id="warning-modal-subtitle">Please confirm your action</div>
+    </div>
+    <div class="warning-modal-body">
+      <div class="warning-modal-message" id="warning-modal-message"></div>
+      <div class="warning-modal-details" id="warning-modal-details" style="display:none;"></div>
+      <div class="warning-modal-actions">
+        <button class="warning-modal-btn warning-modal-btn-confirm" id="warning-modal-confirm"><i class="fas fa-check-circle"></i> CONTINUE</button>
+        <button class="warning-modal-btn warning-modal-btn-cancel" id="warning-modal-cancel"><i class="fas fa-times-circle"></i> CANCEL</button>
+        <button class="warning-modal-btn warning-modal-btn-safe" id="warning-modal-safe" style="display:none;"><i class="fas fa-shield-alt"></i> USE SAFE SETTINGS</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="alert-modal" class="alert-modal-overlay">
+  <div class="alert-modal-container">
+    <div class="alert-modal-header">
+      <div class="alert-modal-icon" id="alert-modal-icon">ℹ️</div>
+      <div class="alert-modal-title" id="alert-modal-title">Information</div>
+    </div>
+    <div class="alert-modal-body">
+      <div class="alert-modal-message" id="alert-modal-message"></div>
+      <div class="alert-modal-actions">
+        <button class="alert-modal-btn alert-modal-btn-ok" id="alert-modal-ok"><i class="fas fa-check"></i> OK</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="max-w-6xl mx-auto p-4 md:p-8">
+
+  <!-- HEADER -->
+  <header class="text-center mb-10 fade-in">
+    <h1 class="text-4xl md:text-6xl font-extrabold mb-4 slide-in-right">
+      <span class="grad-text">Facebook Share Tool</span>
+    </h1>
+    <p class="text-gray-400 text-lg max-w-2xl mx-auto slide-in-left">
+      Automatically share Facebook posts using your account. Enter your cookie and post link to start.
+    </p>
+  </header>
+
+  <!-- MAIN CARD -->
+  <div class="glass rounded-3xl card-shadow overflow-hidden fade-in">
+
+    <!-- STATS SECTION -->
+    <div id="stats" class="p-6 md:p-8 hidden">
+      <h2 class="text-2xl font-bold mb-6 section-heading">
+        <i class="fas fa-chart-bar text-indigo-400"></i> Statistics &amp; Settings
+      </h2>
+
+      <div class="grid md:grid-cols-3 gap-4 md:gap-6 mb-8">
+        <div class="glass rounded-2xl p-6 border border-indigo-500/20">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-medium text-gray-400">Total Shares</h3>
+              <p class="text-3xl font-extrabold text-indigo-400 mt-1" id="total-shares">0</p>
             </div>
-
-            <div id="disclaimer" class="hidden p-6 md:p-8">
-                <div class="slide-in-right">
-                    <h2 class="text-2xl font-bold text-gray-800 mb-6">
-                        <i class="fas fa-exclamation-triangle mr-3 text-yellow-600"></i>Disclaimer
-                    </h2>
-                    
-                    <div class="bg-yellow-50 border-l-4 border-yellow-500 p-5 rounded-r-lg slide-in-left">
-                        <div class="flex">
-                            <div class="flex-shrink-0">
-                                <i class="fas fa-exclamation-circle text-yellow-500 text-2xl"></i>
-                            </div>
-                            <div class="ml-3">
-                                <p class="text-yellow-700 font-medium">Important Notice</p>
-                                <div class="mt-2 text-yellow-600">
-                                    <p class="mb-2">This tool is for educational purposes only. Please use it responsibly:</p>
-                                    <ul class="list-disc pl-5 space-y-1">
-                                        <li>Facebook may detect automated activity and limit your account</li>
-                                        <li>Do not share spam or malicious content</li>
-                                        <li>Respect Facebook's Terms of Service</li>
-                                        <li>We are not responsible for any account restrictions or bans</li>
-                                        <li>Use this tool at your own risk</li>
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="mt-6 grid md:grid-cols-2 gap-6">
-                        <div class="bg-red-50 border border-red-200 p-5 rounded-xl slide-in-left">
-                            <h3 class="font-bold text-red-700 mb-2">
-                                <i class="fas fa-ban mr-2"></i>What NOT to do:
-                            </h3>
-                            <ul class="list-disc pl-5 space-y-1 text-red-600">
-                                <li>Don't use with your main Facebook account</li>
-                                <li>Don't use 1ms delay with 10,000 shares</li>
-                                <li>Don't share illegal or harmful content</li>
-                                <li>Don't spam or share excessively</li>
-                                <li>Don't ignore Facebook's warnings</li>
-                            </ul>
-                        </div>
-                        
-                        <div class="bg-green-50 border border-green-200 p-5 rounded-xl slide-in-right">
-                            <h3 class="font-bold text-green-700 mb-2">
-                                <i class="fas fa-check-circle mr-2"></i>What to do:
-                            </h3>
-                            <ul class="list-disc pl-5 space-y-1 text-green-600">
-                                <li>Use with disposable/test accounts</li>
-                                <li>Start with 1000ms delay for testing</li>
-                                <li>Test with 500 shares first</li>
-                                <li>Use appropriate delays (1000ms+) for safety</li>
-                                <li>Monitor your account activity</li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
+            <div class="w-12 h-12 rounded-xl bg-indigo-500/20 flex items-center justify-center">
+              <i class="fas fa-share-alt text-indigo-400 text-lg"></i>
             </div>
-
-            <div id="process-dashboard" class="hidden p-6 md:p-8">
-                <div class="slide-in-right">
-                    <h2 class="text-2xl font-bold text-gray-800 mb-6">
-                        <i class="fas fa-tachometer-alt mr-3 text-blue-600"></i>Live Process Dashboard
-                    </h2>
-                    
-                    <div class="mb-6 grid md:grid-cols-3 gap-4">
-                        <div class="bg-gradient-to-r from-blue-50 to-blue-100 p-4 rounded-xl">
-                            <div class="flex items-center">
-                                <div class="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center mr-3">
-                                    <i class="fas fa-users text-white"></i>
-                                </div>
-                                <div>
-                                    <p class="text-sm text-gray-600">Active Users</p>
-                                    <p class="text-2xl font-bold text-blue-600" id="active-users-count">0</p>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div class="bg-gradient-to-r from-green-50 to-green-100 p-4 rounded-xl">
-                            <div class="flex items-center">
-                                <div class="w-10 h-10 rounded-full bg-green-500 flex items-center justify-center mr-3">
-                                    <i class="fas fa-share-alt text-white"></i>
-                                </div>
-                                <div>
-                                    <p class="text-sm text-gray-600">Today's Shares</p>
-                                    <p class="text-2xl font-bold text-green-600" id="today-shares">0</p>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div class="bg-gradient-to-r from-purple-50 to-purple-100 p-4 rounded-xl">
-                            <div class="flex items-center">
-                                <div class="w-10 h-10 rounded-full bg-purple-500 flex items-center justify-center mr-3">
-                                    <i class="fas fa-bolt text-white"></i>
-                                </div>
-                                <div>
-                                    <p class="text-sm text-gray-600">Success Rate</p>
-                                    <p class="text-2xl font-bold text-purple-600" id="overall-success-rate">100%</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="mb-8">
-                        <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
-                            <i class="fas fa-spinner mr-2 text-green-600 animate-spin"></i>
-                            Active Processes
-                        </h3>
-                        <div id="active-processes" class="space-y-4">
-                            <div class="text-center p-8 text-gray-500" id="no-active-processes">
-                                <i class="fas fa-inbox text-4xl mb-3"></i>
-                                <p>No active processes at the moment</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div>
-                        <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
-                            <i class="fas fa-history mr-2 text-blue-600"></i>
-                            Recent Processes
-                        </h3>
-                        <div id="recent-processes" class="space-y-4">
-                            <div class="text-center p-8 text-gray-500" id="no-recent-processes">
-                                <i class="fas fa-clock text-4xl mb-3"></i>
-                                <p>No recent processes to display</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="mt-6 flex items-center justify-between p-4 bg-gray-50 rounded-xl">
-                        <div class="flex items-center">
-                            <i class="fas fa-sync-alt mr-3 text-blue-600"></i>
-                            <div>
-                                <p class="font-medium text-gray-800">Live Updates</p>
-                                <p class="text-sm text-gray-600">Auto-refresh</p>
-                            </div>
-                        </div>
-                        <div class="flex items-center space-x-3">
-                            <span class="text-sm text-gray-600 mr-3" id="last-update">Never</span>
-                            <button onclick="clearOldProcesses()" class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg flex items-center">
-                                <i class="fas fa-trash-alt mr-2"></i> Clear Old
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="bg-gray-50 border-t border-gray-200 p-6 text-center fade-in">
-                <p class="text-gray-600">
-                    <i class="fas fa-code mr-2"></i>Facebook Share Tool • Made for Educational Purposes
-                </p>
-               <p class="text-gray-500 text-sm mt-2">
-    <i class="fas fa-laptop-code"></i> Dev Selov
-</p> 
-                <div class="flex justify-center space-x-4 mt-4">
-                    <span class="text-xs text-gray-400">
-                        <i class="fas fa-infinity mr-1"></i>No Limit: Enabled
-                    </span>
-                    <span class="text-xs text-gray-400">
-                        <i class="fas fa-bolt mr-1"></i>1ms Delay: Enabled
-                    </span>
-                    <span class="text-xs text-gray-400">
-                        <i class="fas fa-share-alt mr-1"></i>10K Max Shares
-                    </span>
-                    <span class="text-xs text-gray-400">
-                        <i class="fas fa-tachometer-alt mr-1"></i>Live Dashboard
-                    </span>
-                </div>
-            </div>
+          </div>
+          <p class="text-xs text-gray-500">All-time shared posts</p>
         </div>
+
+        <div class="glass rounded-2xl p-6 border border-purple-500/20">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-medium text-gray-400">Success Rate</h3>
+              <p class="text-3xl font-extrabold text-purple-400 mt-1" id="success-rate">100%</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-purple-500/20 flex items-center justify-center">
+              <i class="fas fa-check-circle text-purple-400 text-lg"></i>
+            </div>
+          </div>
+          <p class="text-xs text-gray-500">Successful shares</p>
+        </div>
+
+        <div class="glass rounded-2xl p-6 border border-emerald-500/20">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-medium text-gray-400">Default Delay</h3>
+              <p class="text-3xl font-extrabold text-emerald-400 mt-1" id="default-delay">500ms</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-emerald-500/20 flex items-center justify-center">
+              <i class="fas fa-clock text-emerald-400 text-lg"></i>
+            </div>
+          </div>
+          <p class="text-xs text-gray-500">Between each share</p>
+        </div>
+      </div>
+
+      <div class="glass rounded-2xl p-6">
+        <h3 class="font-bold text-gray-200 mb-4">Tool Settings</h3>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-gray-300 text-sm font-medium mb-2">Quick Delay Preset (ms)</label>
+            <div class="flex items-center space-x-4">
+              <input type="range" min="1" max="1000" step="1" value="500"
+                     class="w-full h-2 rounded-lg appearance-none cursor-pointer"
+                     style="background: linear-gradient(90deg, #6366f1, #a855f7);"
+                     id="delay-range">
+              <span class="text-lg font-bold text-indigo-400 min-w-[80px]" id="delay-value">500ms</span>
+            </div>
+            <div class="flex justify-between text-xs text-gray-500 mt-2">
+              <span>Instant (1ms)</span>
+              <span>Fast (500ms)</span>
+              <span>Slow (1000ms)</span>
+            </div>
+            <p class="text-xs text-gray-500 mt-3">
+              <i class="fas fa-info-circle mr-1 text-indigo-400"></i>
+              Very low delays (&lt; 10ms) may cause rate limiting. Type any value in the Share Tool for exact ms.
+            </p>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <script>
-        let isUnlimited = false;
-        let sharingActive = false;
-        let autoRefreshInterval;
-        let lastProcessUpdate = 0;
+    <!-- HOME CONTENT -->
+    <div id="home-content" class="p-6 md:p-10">
+      <div class="slide-in-right">
+        <h2 class="text-2xl font-bold mb-6">Welcome to Facebook Share Tool</h2>
 
-        function showAlert(title, message, type = 'info') {
-            return new Promise((resolve) => {
-                const modal = document.getElementById('alert-modal');
-                const titleEl = document.getElementById('alert-modal-title');
-                const messageEl = document.getElementById('alert-modal-message');
-                const iconEl = document.getElementById('alert-modal-icon');
-                const okBtn = document.getElementById('alert-modal-ok');
+        <div class="grid md:grid-cols-2 gap-4 md:gap-6 mb-6">
+          <div class="glass rounded-2xl p-6 border border-indigo-500/20 slide-in-left">
+            <div class="flex items-center mb-3">
+              <div class="w-10 h-10 rounded-xl bg-indigo-500/20 flex items-center justify-center mr-3">
+                <i class="fas fa-cookie-bite text-indigo-400"></i>
+              </div>
+              <h3 class="font-bold text-gray-200">Cookie Required</h3>
+            </div>
+            <p class="text-gray-400 text-sm leading-relaxed">
+              Provide your Facebook cookie to authenticate. The tool uses it to share on your behalf.
+            </p>
+          </div>
 
-                titleEl.textContent = title;
-                messageEl.textContent = message;
-    
-                modal.className = `alert-modal-overlay alert-${type}`;
-  
-                if (type === 'error') iconEl.textContent = '❌';
-                else if (type === 'success') iconEl.textContent = '✅';
-                else if (type === 'warning') iconEl.textContent = '⚠️';
-                else iconEl.textContent = 'ℹ️';
+          <div class="glass rounded-2xl p-6 border border-purple-500/20 slide-in-right">
+            <div class="flex items-center mb-3">
+              <div class="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center mr-3">
+                <i class="fas fa-link text-purple-400"></i>
+              </div>
+              <h3 class="font-bold text-gray-200">Post Link</h3>
+            </div>
+            <p class="text-gray-400 text-sm leading-relaxed">
+              Enter the full URL of a public Facebook post you want to share.
+            </p>
+          </div>
+        </div>
 
-                modal.classList.add('active');
+        <div class="glass rounded-2xl p-6 border border-emerald-500/20 slide-in-left mb-4">
+          <div class="flex items-center mb-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center mr-3">
+              <i class="fas fa-infinity text-emerald-400"></i>
+            </div>
+            <h3 class="font-bold text-gray-200">No Limit Feature</h3>
+          </div>
+          <p class="text-gray-400 text-sm leading-relaxed">
+            <strong class="text-emerald-400">New:</strong> Use "No Limit" mode to share continuously until stopped. Perfect for maximum reach.
+          </p>
+        </div>
 
-                const handleOk = () => {
-                    modal.classList.remove('active');
-                    okBtn.removeEventListener('click', handleOk);
-                    resolve();
-                };
-                
-                okBtn.addEventListener('click', handleOk);
-            });
-        }
+        <div class="glass rounded-2xl p-6 border border-cyan-500/20 slide-in-right mb-4">
+          <div class="flex items-center mb-3">
+            <div class="w-10 h-10 rounded-xl bg-cyan-500/20 flex items-center justify-center mr-3">
+              <i class="fas fa-tachometer-alt text-cyan-400"></i>
+            </div>
+            <h3 class="font-bold text-gray-200">Live Process Dashboard</h3>
+          </div>
+          <p class="text-gray-400 text-sm leading-relaxed">
+            Monitor all active sharing processes in real-time. See progress, success rates, and status of every share.
+          </p>
+        </div>
 
-        function showConfirm(options) {
-            return new Promise((resolve) => {
-                const modal = document.getElementById('warning-modal');
-                const messageEl = document.getElementById('warning-modal-message');
-                const subtitleEl = document.getElementById('warning-modal-subtitle');
-                const detailsEl = document.getElementById('warning-modal-details');
-                const confirmBtn = document.getElementById('warning-modal-confirm');
-                const cancelBtn = document.getElementById('warning-modal-cancel');
-                const safeBtn = document.getElementById('warning-modal-safe');
+        <div class="text-center mt-10">
+          <a href="#share-tool" id="start-btn" class="btn-primary pulse text-white font-bold py-4 px-8 rounded-2xl inline-flex items-center text-lg">
+            <i class="fas fa-play-circle mr-3"></i> Start Sharing Tool
+          </a>
+        </div>
+      </div>
+    </div>
 
-                messageEl.textContent = options.message;
-                subtitleEl.textContent = options.subtitle || 'Please confirm your action';
+    <!-- SHARE TOOL CONTENT -->
+    <div id="share-content" class="hidden p-6 md:p-10">
+      <div class="slide-in-right">
+        <h2 class="text-2xl font-bold mb-6 section-heading" id="share-tool">
+          <i class="fas fa-share-alt text-indigo-400"></i> Share Tool
+        </h2>
 
-                if (options.details && options.details.length > 0) {
-                    detailsEl.style.display = 'block';
-                    detailsEl.innerHTML = options.details.map(detail => 
-                        `<p><i class="fas fa-exclamation-circle"></i> ${detail}</p>`
-                    ).join('');
-                } else {
-                    detailsEl.style.display = 'none';
-                }
+        <form id="share-form" class="space-y-6">
+          <div class="slide-in-left">
+            <label class="block text-gray-300 font-medium mb-2">
+              <i class="fas fa-cookie-bite mr-2 text-indigo-400"></i>Facebook Cookie
+            </label>
+            <textarea id="cookie"
+              class="input-field w-full p-4 rounded-xl resize-y"
+              rows="4"
+              placeholder="Paste your Facebook cookie here (sb=...; datr=...; c_user=...; xs=...; fr=...;)"
+              required></textarea>
+          </div>
 
-                confirmBtn.style.display = 'flex';
-                safeBtn.style.display = options.showSafe ? 'flex' : 'none';
- 
-                if (options.confirmText) confirmBtn.innerHTML = `<i class="fas fa-check-circle"></i> ${options.confirmText}`;
-                if (options.safeText) safeBtn.innerHTML = `<i class="fas fa-shield-alt"></i> ${options.safeText}`;
+          <div class="slide-in-right">
+            <label class="block text-gray-300 font-medium mb-2">
+              <i class="fas fa-link mr-2 text-purple-400"></i>Post Link
+            </label>
+            <input type="url" id="link"
+              class="input-field w-full p-4 rounded-xl"
+              placeholder="https://www.facebook.com/username/posts/123456789"
+              required>
+          </div>
 
-                if (options.extremeWarning) {
-                    modal.classList.add('extreme-warning');
-                } else {
-                    modal.classList.remove('extreme-warning');
-                }
-
-                modal.classList.add('active');
-
-                const cleanup = () => {
-                    modal.classList.remove('active');
-                    confirmBtn.onclick = null;
-                    cancelBtn.onclick = null;
-                    safeBtn.onclick = null;
-                };
-                
-                confirmBtn.onclick = () => {
-                    cleanup();
-                    resolve('confirm');
-                };
-                
-                cancelBtn.onclick = () => {
-                    cleanup();
-                    resolve('cancel');
-                };
-                
-                safeBtn.onclick = () => {
-                    cleanup();
-                    resolve('safe');
-                };
-            });
-        }
-
-        function clearOldProcesses() {
-            showConfirm({
-                message: 'Clear Old Processes',
-                subtitle: 'Are you sure you want to clear all completed/failed processes?',
-                details: [
-                    'This will remove all completed and failed processes from the recent list',
-                    'Active processes will NOT be affected',
-                    'This action cannot be undone'
-                ],
-                confirmText: 'YES, CLEAR ALL',
-                showSafe: false
-            }).then((result) => {
-                if (result === 'confirm') {
-                    fetch('/api/clear-processes', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        }
-                    })
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.status) {
-                            showAlert('Success', 'Old processes have been cleared!', 'success');
-                            loadProcesses();
-                        } else {
-                            showAlert('Error', data.message || 'Failed to clear processes', 'error');
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Error clearing processes:', error);
-                        showAlert('Error', 'Failed to clear processes. Please try again.', 'error');
-                    });
-                }
-            });
-        }
-
-        window.addEventListener('scroll', function() {
-            const navbar = document.querySelector('.navbar');
-            if (window.scrollY > 20) {
-                navbar.classList.add('navbar-scrolled');
-            } else {
-                navbar.classList.remove('navbar-scrolled');
-            }
-        });
-
-        const mobileMenuButton = document.getElementById('mobile-menu-button');
-        const mobileMenu = document.getElementById('mobile-menu');
-        
-        mobileMenuButton.addEventListener('click', function() {
-            mobileMenu.classList.toggle('hidden');
-            mobileMenuButton.classList.toggle('active');
-        });
-
-        const noLimitToggle = document.getElementById('no-limit-toggle');
-        const limitInput = document.getElementById('limit');
-        const limitSection = document.getElementById('limit-section');
-        const submitBtn = document.getElementById('submit-btn');
-        const estimatedTimeElement = document.getElementById('estimated-time');
-        
-        noLimitToggle.addEventListener('change', async function() {
-            isUnlimited = this.checked;
-            
-            if (isUnlimited) {
-                limitInput.disabled = true;
-                limitInput.value = "∞";
-                limitInput.classList.add('opacity-50', 'cursor-not-allowed');
-                limitSection.classList.add('opacity-50');
-                submitBtn.innerHTML = '<i class="fas fa-infinity mr-3"></i> Start Unlimited Sharing';
-                submitBtn.classList.add('bg-gradient-to-r', 'from-purple-600', 'to-pink-600');
-                estimatedTimeElement.textContent = '∞';
-
-                await showAlert(
-                    '⚠️ UNLIMITED MODE ACTIVATED',
-                    'Unlimited mode will share continuously until stopped or until Facebook blocks you. Use with extreme caution!',
-                    'warning'
-                );
-            } else {
-                limitInput.disabled = false;
-                limitInput.value = "1000";
-                limitInput.classList.remove('opacity-50', 'cursor-not-allowed');
-                limitSection.classList.remove('opacity-50');
-                submitBtn.innerHTML = '<i class="fas fa-rocket mr-3"></i> Start Mass Sharing';
-                submitBtn.classList.remove('bg-gradient-to-r', 'from-purple-600', 'to-pink-600');
-                calculateEstimatedTime();
-            }
-        });
-
-        function calculateEstimatedTime() {
-            const limit = parseInt(document.getElementById('limit').value) || 1000;
-            const delay = parseInt(document.getElementById('delay').value) || 1;
-            
-            if (isUnlimited) {
-                estimatedTimeElement.textContent = '∞';
-                return;
-            }
-
-            const totalSeconds = Math.round((limit * delay) / 1000);
-            
-            if (totalSeconds < 60) {
-                estimatedTimeElement.textContent = `${totalSeconds} seconds`;
-            } else if (totalSeconds < 3600) {
-                const minutes = Math.floor(totalSeconds / 60);
-                const seconds = totalSeconds % 60;
-                estimatedTimeElement.textContent = `${minutes}m ${seconds}s`;
-            } else {
-                const hours = Math.floor(totalSeconds / 3600);
-                const minutes = Math.floor((totalSeconds % 3600) / 60);
-                estimatedTimeElement.textContent = `${hours}h ${minutes}m`;
-            }
-        }
-
-        document.getElementById('limit').addEventListener('input', calculateEstimatedTime);
-        document.getElementById('delay').addEventListener('input', calculateEstimatedTime);
-
-        function loadProcesses() {
-            const now = Date.now();
-            if (now - lastProcessUpdate < 2000) return;
-            
-            lastProcessUpdate = now;
-            
-            fetch('/api/processes')
-                .then(response => response.json())
-                .then(data => {
-                    if (data.status) {
-                        updateDashboard(data);
-                        document.getElementById('last-update').textContent = 'Just now';
-                    }
-                })
-                .catch(error => {
-                    console.error('Error loading processes:', error);
-                });
-        }
-        
-        function updateDashboard(data) {
-            document.getElementById('active-users-count').textContent = data.totalActive;
-            document.getElementById('today-shares').textContent = data.totalCompleted;
-
-            if (data.totalCompleted > 0) {
-                 
-                const successRate = Math.min(95, 80 + Math.random() * 15); 
-                document.getElementById('overall-success-rate').textContent = Math.round(successRate) + '%';
-            }
-
-            const activeContainer = document.getElementById('active-processes');
-            const noActive = document.getElementById('no-active-processes');
-            
-            if (data.active && data.active.length > 0) {
-                noActive.style.display = 'none';
-                activeContainer.innerHTML = '';
-                
-                data.active.forEach(process => {
-                    activeContainer.appendChild(createProcessCard(process, 'active'));
-                });
-            } else {
-                noActive.style.display = 'block';
-                activeContainer.innerHTML = '';
-            }
-
-            const recentContainer = document.getElementById('recent-processes');
-            const noRecent = document.getElementById('no-recent-processes');
-            
-            if (data.recent && data.recent.length > 0) {
-                noRecent.style.display = 'none';
-                recentContainer.innerHTML = '';
-                
-                data.recent.forEach(process => {
-                    recentContainer.appendChild(createProcessCard(process, 'completed'));
-                });
-            } else {
-                noRecent.style.display = 'block';
-                recentContainer.innerHTML = '';
-            }
-        }
-        
-        function createProcessCard(process, type) {
-            const card = document.createElement('div');
-            card.className = 'process-card bg-white border border-gray-200 rounded-xl p-4 hover:shadow-md transition-all';
-            
-            const statusColors = {
-                'initializing': 'status-initializing',
-                'extracting_token': 'status-extracting_token',
-                'sharing': 'status-sharing',
-                'completed': 'status-completed',
-                'failed': 'status-failed',
-                'stale': 'status-stale'
-            };
-            
-            const statusIcons = {
-                'initializing': 'fa-hourglass-start',
-                'extracting_token': 'fa-key',
-                'sharing': 'fa-share-alt',
-                'completed': 'fa-check-circle',
-                'failed': 'fa-times-circle',
-                'stale': 'fa-clock'
-            };
-            
-            const statusText = process.status ? process.status.charAt(0).toUpperCase() + process.status.slice(1).replace('_', ' ') : 'Unknown';
-            const statusClass = statusColors[process.status] || 'status-stale';
-            const statusIcon = statusIcons[process.status] || 'fa-circle';
-
-            const startedTime = new Date(process.startedAt);
-            const now = new Date();
-            const diffMinutes = Math.floor((now - startedTime) / 60000);
-            let timeAgo;
-            
-            if (diffMinutes < 1) timeAgo = 'Just now';
-            else if (diffMinutes < 60) timeAgo = `${diffMinutes}m ago`;
-            else if (diffMinutes < 1440) timeAgo = `${Math.floor(diffMinutes/60)}h ago`;
-            else timeAgo = `${Math.floor(diffMinutes/1440)}d ago`;
-
-            const progressBar = type === 'active' && process.progress !== undefined ? `
-                <div class="mt-3">
-                    <div class="flex justify-between text-sm text-gray-600 mb-1">
-                        <span>Progress: ${process.progress}%</span>
-                        <span>${process.successful || 0}/${process.total || 0}</span>
-                    </div>
-                    <div class="bg-gray-200 rounded-full h-2 progress-bar-container">
-                        <div class="bg-gradient-to-r from-blue-500 to-purple-500 h-2 rounded-full progress-bar-fill" style="width: ${process.progress || 0}%"></div>
-                    </div>
+          <!-- NO LIMIT -->
+          <div class="slide-in-left">
+            <div class="glass rounded-2xl p-4 border border-purple-500/20 flex items-center justify-between gap-4">
+              <div class="flex items-center">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center mr-3 flex-shrink-0">
+                  <i class="fas fa-infinity text-white"></i>
                 </div>
-            ` : '';
-
-            const resultSummary = type === 'completed' ? `
-                <div class="mt-3 flex justify-between text-sm">
-                    <span class="text-green-600">
-                        <i class="fas fa-check-circle mr-1"></i>${process.successful || 0} successful
-                    </span>
-                    <span class="text-gray-500">
-                        ${process.mode === 'unlimited' ? 'Unlimited' : 'Limited'} mode
-                    </span>
+                <div>
+                  <h3 class="font-bold text-gray-200">No Limit Mode</h3>
+                  <p class="text-xs text-gray-500">Share continuously until stopped</p>
                 </div>
-            ` : '';
-            
-            card.innerHTML = `
-                <div class="flex justify-between items-start mb-2">
-                    <div>
-                        <div class="flex items-center">
-                            <i class="fas fa-user-circle text-gray-400 mr-2"></i>
-                            <span class="font-medium text-gray-800">${process.username || 'Anonymous'}</span>
-                            <span class="mx-2 text-gray-300">•</span>
-                            <span class="text-sm text-gray-500">${timeAgo}</span>
-                        </div>
-                        <p class="text-sm text-gray-600 mt-1 truncate" title="${process.linkPreview || 'No link'}">
-                            <i class="fas fa-link mr-1"></i>${process.linkPreview || 'Processing...'}
-                        </p>
-                    </div>
-                    <span class="${statusClass} status-badge flex items-center">
-                        <i class="fas ${statusIcon} mr-1"></i>${statusText}
-                    </span>
+              </div>
+              <label class="switch flex-shrink-0">
+                <input type="checkbox" id="no-limit-toggle">
+                <span class="slider round"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4 md:gap-6" id="limit-section">
+            <!-- SHARE COUNT -->
+            <div class="slide-in-left">
+              <label class="block text-gray-300 font-medium mb-2">
+                <i class="fas fa-bullhorn mr-2 text-cyan-400"></i>Number of Shares
+              </label>
+              <div class="relative">
+                <input type="number" id="limit"
+                  class="input-field w-full p-4 pr-24 rounded-xl"
+                  min="100" max="10000" value="1000" required>
+                <div class="absolute right-2 top-1/2 -translate-y-1/2 flex space-x-1">
+                  <button type="button" class="w-8 h-8 flex items-center justify-center rounded number-btn" onclick="document.getElementById('limit').stepUp(100)">+</button>
+                  <button type="button" class="w-8 h-8 flex items-center justify-center rounded number-btn" onclick="document.getElementById('limit').stepDown(100)">−</button>
                 </div>
-                ${progressBar}
-                ${resultSummary}
-                <div class="mt-3 flex justify-between text-xs text-gray-500">
-                    <span>
-                        <i class="fas fa-hashtag mr-1"></i>${process.id ? process.id.substring(0, 8) : 'N/A'}
-                    </span>
-                    <span>
-                        ${process.delay ? `${process.delay}ms delay` : ''}
-                    </span>
+              </div>
+              <div class="flex justify-between text-xs text-gray-500 mt-2">
+                <span>Min: 100</span>
+                <span class="font-medium text-indigo-400">Default: 1000</span>
+                <span>Max: 10,000</span>
+              </div>
+              <div class="flex flex-wrap gap-2 mt-2">
+                <button type="button" class="text-xs px-3 py-1 rounded number-btn" onclick="document.getElementById('limit').value='500'; calculateEstimatedTime()">500</button>
+                <button type="button" class="text-xs px-3 py-1 rounded number-btn" onclick="document.getElementById('limit').value='1000'; calculateEstimatedTime()">1,000</button>
+                <button type="button" class="text-xs px-3 py-1 rounded number-btn" onclick="document.getElementById('limit').value='5000'; calculateEstimatedTime()">5,000</button>
+                <button type="button" class="text-xs px-3 py-1 rounded number-btn" onclick="document.getElementById('limit').value='10000'; calculateEstimatedTime()">10,000</button>
+              </div>
+              <p class="text-xs text-gray-500 mt-2">
+                <i class="fas fa-info-circle mr-1"></i>Start with 500–1000 shares first.
+              </p>
+            </div>
+
+            <!-- DELAY -->
+            <div class="slide-in-right">
+              <label class="block text-gray-300 font-medium mb-2">
+                <i class="fas fa-clock mr-2 text-emerald-400"></i>Delay Between Shares (ms)
+              </label>
+              <div class="relative">
+                <input type="number" id="delay"
+                  class="input-field w-full p-4 pr-20 rounded-xl"
+                  min="1" max="60000" value="500" step="1"
+                  placeholder="e.g. 5, 100, 500" required>
+                <div class="absolute right-4 top-1/2 -translate-y-1/2">
+                  <span class="text-gray-500 font-medium text-sm">ms</span>
                 </div>
-            `;
-            
-            return card;
+              </div>
+              <div class="flex flex-wrap gap-2 mt-2">
+                <button type="button" class="text-xs px-3 py-1 rounded number-btn" onclick="setDelay(1)">1ms</button>
+                <button type="button" class="text-xs px-3 py-1 rounded number-btn" onclick="setDelay(5)">5ms</button>
+                <button type="button" class="text-xs px-3 py-1 rounded number-btn" onclick="setDelay(50)">50ms</button>
+                <button type="button" class="text-xs px-3 py-1 rounded number-btn" onclick="setDelay(100)">100ms</button>
+                <button type="button" class="text-xs px-3 py-1 rounded number-btn" onclick="setDelay(500)">500ms</button>
+                <button type="button" class="text-xs px-3 py-1 rounded number-btn" onclick="setDelay(1000)">1000ms</button>
+              </div>
+              <p class="text-xs text-gray-500 mt-2">
+                <i class="fas fa-bolt mr-1 text-emerald-400"></i>
+                Any value from <strong class="text-gray-300">1 to 60000ms</strong>. Typed value is used exactly.
+              </p>
+            </div>
+          </div>
+
+          <div class="pt-2 slide-in-left">
+            <button type="submit" id="submit-btn"
+              class="btn-primary pulse text-white font-bold py-4 px-8 rounded-2xl w-full flex items-center justify-center text-lg">
+              <i class="fas fa-rocket mr-3"></i> Start Mass Sharing
+            </button>
+            <p class="text-center text-sm text-gray-500 mt-3">
+              <i class="fas fa-calculator mr-1"></i>
+              Estimated time: <span id="estimated-time" class="text-indigo-400 font-medium">0s</span>
+            </p>
+          </div>
+        </form>
+
+        <!-- RESULT -->
+        <div id="result" class="mt-8 p-6 rounded-2xl border border-white/10 hidden">
+          <h3 class="font-bold text-gray-200 mb-4"><i class="fas fa-chart-line mr-2 text-indigo-400"></i>Results</h3>
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex-1">
+              <p id="result-message" class="text-lg text-gray-200 font-medium"></p>
+              <p id="result-details" class="text-gray-400 mt-2 text-sm"></p>
+              <div class="mt-3 flex flex-wrap items-center gap-4 text-xs text-gray-500">
+                <span><i class="fas fa-clock mr-1"></i>Delay: <span id="result-delay" class="text-gray-300"></span></span>
+                <span><i class="fas fa-share-alt mr-1"></i>Success: <span id="result-rate" class="text-gray-300"></span></span>
+                <span id="mode-indicator"><i class="fas fa-infinity mr-1"></i>Mode: <span id="mode-text" class="text-gray-300">Limited</span></span>
+              </div>
+            </div>
+            <div id="result-icon" class="text-4xl flex-shrink-0"></div>
+          </div>
+        </div>
+
+        <!-- LOADING -->
+        <div id="loading" class="loading mt-8 p-6 rounded-2xl border border-white/10 hidden">
+          <div class="flex items-center">
+            <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-500 mr-4 flex-shrink-0"></div>
+            <div>
+              <p class="font-medium text-gray-200" id="loading-title">Processing your request...</p>
+              <p class="text-gray-500 text-sm" id="loading-description">Preparing to share posts</p>
+              <p class="text-indigo-400 text-sm font-medium mt-1" id="remaining-shares"></p>
+            </div>
+          </div>
+          <div class="mt-4 bg-white/5 rounded-full h-2 overflow-hidden">
+            <div id="progress-bar" class="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 rounded-full" style="width:0%"></div>
+          </div>
+          <div class="mt-4 text-center">
+            <button id="stop-button" class="hidden bg-red-500/90 hover:bg-red-500 text-white py-2 px-6 rounded-xl transition-all">
+              <i class="fas fa-stop mr-2"></i>Stop Sharing
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INSTRUCTIONS -->
+    <div id="instructions" class="hidden p-6 md:p-10">
+      <div class="slide-in-right">
+        <h2 class="text-2xl font-bold mb-6 section-heading"><i class="fas fa-info-circle text-indigo-400"></i> Instructions</h2>
+
+        <div class="space-y-5">
+          <div class="glass rounded-2xl p-6 border border-indigo-500/20 slide-in-left">
+            <h3 class="font-bold text-gray-200 mb-3 flex items-center">
+              <span class="bg-indigo-500 text-white rounded-full w-7 h-7 flex items-center justify-center mr-3 text-sm font-bold">1</span>
+              Paano Kumuha ng Facebook Cookie (Android)
+            </h3>
+            <ol class="list-decimal pl-10 space-y-2 text-gray-400 text-sm">
+              <li>I-download ang Kiwi Browser — browser na kailangan para makapag-install ng extensions sa Android.<br>➜ <a href="https://kiwi-browser.en.uptodown.com/android/download" target="_blank" class="link-accent">kiwi browser</a></li>
+              <li>I-download ang extension — hanapin at i-download ito.<br>➜ <a href="https://www.mediafire.com/file/nhpfjf09av04czh/biarutilityfbv1.2.0.crx/file" target="_blank" class="link-accent">cookies</a></li>
+              <li>Mag-log in sa Facebook gamit ang Kiwi Browser.</li>
+              <li>I-tap ang 3 dots sa upper right → piliin ang <b class="text-gray-300">Extensions</b>.</li>
+              <li>Sa Extensions page, pindutin ang <b class="text-gray-300">[ + from .zip / .crx / .user.js ]</b>.</li>
+              <li>Piliin ang na-download na file. Lalabas ito sa extensions list kapag successful.</li>
+              <li>Bumalik sa Facebook tab, i-tap ulit ang 3 dots, sa pinakababa makikita ang <b class="text-gray-300">Advanced Cookie Exporter &amp; Token Converter</b>.</li>
+              <li>I-click ang extension → <b class="text-gray-300">Cookie String (HTTP Header)</b> → <b class="text-gray-300">Copy String</b>.<br>✔ Ito na ang cookie na gagamitin sa Share Tool.</li>
+            </ol>
+          </div>
+
+          <div class="glass rounded-2xl p-6 border border-purple-500/20 slide-in-right">
+            <h3 class="font-bold text-gray-200 mb-3 flex items-center">
+              <span class="bg-purple-500 text-white rounded-full w-7 h-7 flex items-center justify-center mr-3 text-sm font-bold">2</span>
+              How to Use No Limit Mode
+            </h3>
+            <ol class="list-decimal pl-10 space-y-2 text-gray-400 text-sm">
+              <li><b class="text-gray-300">Toggle ON</b> the "No Limit Mode" switch.</li>
+              <li>Tool shares continuously until stopped.</li>
+              <li>Maximum safety limit: 10,000 shares.</li>
+              <li>Stop manually anytime with the stop button.</li>
+              <li>Auto-stops on Facebook errors.</li>
+            </ol>
+            <div class="mt-3 p-3 bg-purple-500/10 border border-purple-500/20 rounded-lg">
+              <p class="text-xs text-purple-300"><i class="fas fa-lightbulb mr-2"></i><b>Tip:</b> Pair No Limit with 5ms+ delay for faster throughput without instant ban risk.</p>
+            </div>
+          </div>
+
+          <div class="glass rounded-2xl p-6 border border-emerald-500/20 slide-in-left">
+            <h3 class="font-bold text-gray-200 mb-3 flex items-center">
+              <span class="bg-emerald-500 text-white rounded-full w-7 h-7 flex items-center justify-center mr-3 text-sm font-bold">3</span>
+              Share Count &amp; Delay Guide
+            </h3>
+            <ul class="list-disc pl-10 space-y-1 text-gray-400 text-sm">
+              <li><b class="text-gray-300">100 shares</b> — minimum (for testing)</li>
+              <li><b class="text-gray-300">500–1000 shares</b> — recommended for beginners</li>
+              <li><b class="text-gray-300">5000 shares</b> — medium scale sharing</li>
+              <li><b class="text-gray-300">10,000 shares</b> — maximum (use caution)</li>
+              <li><b class="text-gray-300">Delay</b> — accepts any integer 1–60000ms. Type the exact value.</li>
+            </ul>
+            <div class="mt-3 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
+              <p class="text-xs text-yellow-300"><i class="fas fa-exclamation-triangle mr-2"></i><b>Warning:</b> 10,000 shares with 1ms delay completes in ~10s. Facebook WILL flag this.</p>
+            </div>
+          </div>
+
+          <div class="glass rounded-2xl p-6 border border-cyan-500/20 slide-in-right">
+            <h3 class="font-bold text-gray-200 mb-3 flex items-center">
+              <span class="bg-cyan-500 text-white rounded-full w-7 h-7 flex items-center justify-center mr-3 text-sm font-bold">4</span>
+              Live Process Dashboard
+            </h3>
+            <ul class="list-disc pl-10 space-y-1 text-gray-400 text-sm">
+              <li><b class="text-gray-300">Real-time monitoring</b> — active sharing processes</li>
+              <li><b class="text-gray-300">Multi-user view</b> — see what others are doing</li>
+              <li><b class="text-gray-300">Live progress bars</b> per process</li>
+              <li><b class="text-gray-300">Success rates</b> for ongoing shares</li>
+              <li><b class="text-gray-300">Auto-refresh</b> every 5 seconds</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DISCLAIMER -->
+    <div id="disclaimer" class="hidden p-6 md:p-10">
+      <div class="slide-in-right">
+        <h2 class="text-2xl font-bold mb-6 section-heading"><i class="fas fa-exclamation-triangle text-yellow-400"></i> Disclaimer</h2>
+
+        <div class="glass rounded-2xl p-6 border-l-4 border-yellow-500 slide-in-left">
+          <div class="flex items-start">
+            <i class="fas fa-exclamation-circle text-yellow-400 text-2xl mr-3 flex-shrink-0 mt-1"></i>
+            <div>
+              <p class="text-yellow-300 font-semibold mb-2">Important Notice</p>
+              <p class="text-gray-400 text-sm mb-2">This tool is for educational purposes only. Please use it responsibly:</p>
+              <ul class="list-disc pl-5 space-y-1 text-gray-400 text-sm">
+                <li>Facebook may detect automated activity and limit your account.</li>
+                <li>Do not share spam or malicious content.</li>
+                <li>Respect Facebook's Terms of Service.</li>
+                <li>We are not responsible for account restrictions or bans.</li>
+                <li>Use at your own risk.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 grid md:grid-cols-2 gap-4">
+          <div class="glass rounded-2xl p-5 border border-red-500/20">
+            <h3 class="font-bold text-red-400 mb-2"><i class="fas fa-ban mr-2"></i>What NOT to do:</h3>
+            <ul class="list-disc pl-5 space-y-1 text-gray-400 text-sm">
+              <li>Don't use your main Facebook account</li>
+              <li>Don't use 1ms delay with 10,000 shares</li>
+              <li>Don't share illegal or harmful content</li>
+              <li>Don't spam or share excessively</li>
+              <li>Don't ignore Facebook's warnings</li>
+            </ul>
+          </div>
+
+          <div class="glass rounded-2xl p-5 border border-green-500/20">
+            <h3 class="font-bold text-green-400 mb-2"><i class="fas fa-check-circle mr-2"></i>What to do:</h3>
+            <ul class="list-disc pl-5 space-y-1 text-gray-400 text-sm">
+              <li>Use with disposable/test accounts</li>
+              <li>Start with 1000ms delay for testing</li>
+              <li>Test with 500 shares first</li>
+              <li>Use appropriate delays (500ms+) for safety</li>
+              <li>Monitor your account activity</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="process-dashboard" class="hidden p-6 md:p-10">
+      <div class="slide-in-right">
+        <h2 class="text-2xl font-bold mb-6 section-heading"><i class="fas fa-tachometer-alt text-indigo-400"></i> Live Process Dashboard</h2>
+
+        <div class="mb-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="glass rounded-2xl p-5 border border-indigo-500/20">
+            <div class="flex items-center">
+              <div class="w-11 h-11 rounded-xl bg-indigo-500/20 flex items-center justify-center mr-3">
+                <i class="fas fa-users text-indigo-400"></i>
+              </div>
+              <div>
+                <p class="text-xs text-gray-500">Active Users</p>
+                <p class="text-2xl font-bold text-indigo-400" id="active-users-count">0</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass rounded-2xl p-5 border border-emerald-500/20">
+            <div class="flex items-center">
+              <div class="w-11 h-11 rounded-xl bg-emerald-500/20 flex items-center justify-center mr-3">
+                <i class="fas fa-share-alt text-emerald-400"></i>
+              </div>
+              <div>
+                <p class="text-xs text-gray-500">Total Completed</p>
+                <p class="text-2xl font-bold text-emerald-400" id="today-shares">0</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass rounded-2xl p-5 border border-purple-500/20">
+            <div class="flex items-center">
+              <div class="w-11 h-11 rounded-xl bg-purple-500/20 flex items-center justify-center mr-3">
+                <i class="fas fa-bolt text-purple-400"></i>
+              </div>
+              <div>
+                <p class="text-xs text-gray-500">Success Rate</p>
+                <p class="text-2xl font-bold text-purple-400" id="overall-success-rate">100%</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-8">
+          <h3 class="text-lg font-bold text-gray-200 mb-4 flex items-center">
+            <i class="fas fa-spinner mr-2 text-emerald-400 animate-spin"></i>Active Processes
+          </h3>
+          <div id="active-processes" class="space-y-3">
+            <div class="text-center p-8 text-gray-500" id="no-active-processes">
+              <i class="fas fa-inbox text-4xl mb-3"></i>
+              <p>No active processes at the moment</p>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-lg font-bold text-gray-200 mb-4 flex items-center">
+            <i class="fas fa-history mr-2 text-indigo-400"></i>Recent Processes
+          </h3>
+          <div id="recent-processes" class="space-y-3">
+            <div class="text-center p-8 text-gray-500" id="no-recent-processes">
+              <i class="fas fa-clock text-4xl mb-3"></i>
+              <p>No recent processes to display</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-3 glass rounded-2xl p-4">
+          <div class="flex items-center">
+            <i class="fas fa-sync-alt mr-3 text-indigo-400"></i>
+            <div>
+              <p class="font-medium text-gray-200 text-sm">Live Updates</p>
+              <p class="text-xs text-gray-500">Auto-refresh every 5s</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-gray-500" id="last-update">Never</span>
+            <button onclick="clearOldProcesses()" class="bg-yellow-500/20 hover:bg-yellow-500/30 border border-yellow-500/30 text-yellow-300 px-4 py-2 rounded-xl text-sm flex items-center transition-all">
+              <i class="fas fa-trash-alt mr-2"></i> Clear Old
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="border-t border-white/5 p-6 text-center">
+      <p class="text-gray-500 text-sm"><i class="fas fa-code mr-2"></i>Facebook Share Tool • Made for Educational Purposes</p>
+      <p class="text-gray-600 text-xs mt-2"><i class="fas fa-laptop-code"></i> Dev Selov</p>
+      <div class="flex flex-wrap justify-center gap-4 mt-4">
+        <span class="text-xs text-gray-600"><i class="fas fa-infinity mr-1"></i>No Limit: Enabled</span>
+        <span class="text-xs text-gray-600"><i class="fas fa-bolt mr-1"></i>Custom Delay: Enabled</span>
+        <span class="text-xs text-gray-600"><i class="fas fa-share-alt mr-1"></i>10K Max Shares</span>
+        <span class="text-xs text-gray-600"><i class="fas fa-tachometer-alt mr-1"></i>Live Dashboard</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   STATE
+   ============================================================ */
+let isUnlimited = false;
+let sharingActive = false;
+let autoRefreshInterval;
+let lastProcessUpdate = 0;
+
+/* ============================================================
+   DELAY HELPERS  — the fix
+   ============================================================ */
+// setDelay is called by the quick-pick buttons (1, 5, 50, 100, 500, 1000).
+// It sets the input exactly and syncs the slider when it exists.
+function setDelay(ms) {
+  const val = Math.max(1, Math.min(60000, parseInt(ms, 10) || 1));
+  const el = document.getElementById('delay');
+  if (el) el.value = val;
+
+  const range = document.getElementById('delay-range');
+  if (range) range.value = Math.min(val, 1000);
+
+  const label = document.getElementById('delay-value');
+  if (label) label.textContent = val + 'ms';
+
+  const defLabel = document.getElementById('default-delay');
+  if (defLabel) defLabel.textContent = val + 'ms';
+
+  calculateEstimatedTime();
+}
+
+// Reads whatever the user typed, exactly. Never stomps to 1.
+function readDelayMs() {
+  const raw = document.getElementById('delay').value;
+  const n = parseInt(raw, 10);
+  if (!Number.isFinite(n) || n < 1) return 1;
+  if (n > 60000) return 60000;
+  return n;
+}
+
+/* ============================================================
+   ESTIMATED TIME
+   ============================================================ */
+function calculateEstimatedTime() {
+  const limitEl = document.getElementById('limit');
+  const out = document.getElementById('estimated-time');
+  if (!limitEl || !out) return;
+
+  if (isUnlimited) {
+    out.textContent = '∞';
+    return;
+  }
+
+  const limit = parseInt(limitEl.value, 10) || 1000;
+  const delay = readDelayMs();
+  const seconds = (limit * delay) / 1000;
+
+  if (seconds < 60) out.textContent = seconds.toFixed(seconds < 10 ? 1 : 0) + ' seconds';
+  else if (seconds < 3600) out.textContent = Math.floor(seconds / 60) + 'm ' + Math.round(seconds % 60) + 's';
+  else out.textContent = Math.floor(seconds / 3600) + 'h ' + Math.floor((seconds % 3600) / 60) + 'm';
+}
+
+/* ============================================================
+   MODALS
+   ============================================================ */
+function showAlert(title, message, type = 'info') {
+  return new Promise((resolve) => {
+    const modal = document.getElementById('alert-modal');
+    const titleEl = document.getElementById('alert-modal-title');
+    const messageEl = document.getElementById('alert-modal-message');
+    const iconEl = document.getElementById('alert-modal-icon');
+    const okBtn = document.getElementById('alert-modal-ok');
+
+    titleEl.textContent = title;
+    messageEl.textContent = message;
+
+    modal.className = `alert-modal-overlay alert-${type}`;
+    if (type === 'error') iconEl.textContent = '❌';
+    else if (type === 'success') iconEl.textContent = '✅';
+    else if (type === 'warning') iconEl.textContent = '⚠️';
+    else iconEl.textContent = 'ℹ️';
+
+    modal.classList.add('active');
+    const handleOk = () => {
+      modal.classList.remove('active');
+      okBtn.removeEventListener('click', handleOk);
+      resolve();
+    };
+    okBtn.addEventListener('click', handleOk);
+  });
+}
+
+function showConfirm(options) {
+  return new Promise((resolve) => {
+    const modal = document.getElementById('warning-modal');
+    const messageEl = document.getElementById('warning-modal-message');
+    const subtitleEl = document.getElementById('warning-modal-subtitle');
+    const detailsEl = document.getElementById('warning-modal-details');
+    const confirmBtn = document.getElementById('warning-modal-confirm');
+    const cancelBtn = document.getElementById('warning-modal-cancel');
+    const safeBtn = document.getElementById('warning-modal-safe');
+
+    messageEl.textContent = options.message;
+    subtitleEl.textContent = options.subtitle || 'Please confirm your action';
+
+    if (options.details && options.details.length > 0) {
+      detailsEl.style.display = 'block';
+      detailsEl.innerHTML = options.details.map(d => `<p><i class="fas fa-exclamation-circle"></i> ${d}</p>`).join('');
+    } else {
+      detailsEl.style.display = 'none';
+    }
+
+    confirmBtn.style.display = 'flex';
+    safeBtn.style.display = options.showSafe ? 'flex' : 'none';
+    if (options.confirmText) confirmBtn.innerHTML = `<i class="fas fa-check-circle"></i> ${options.confirmText}`;
+    if (options.safeText) safeBtn.innerHTML = `<i class="fas fa-shield-alt"></i> ${options.safeText}`;
+
+    if (options.extremeWarning) modal.classList.add('extreme-warning');
+    else modal.classList.remove('extreme-warning');
+
+    modal.classList.add('active');
+
+    const cleanup = () => {
+      modal.classList.remove('active');
+      confirmBtn.onclick = null;
+      cancelBtn.onclick = null;
+      safeBtn.onclick = null;
+    };
+    confirmBtn.onclick = () => { cleanup(); resolve('confirm'); };
+    cancelBtn.onclick  = () => { cleanup(); resolve('cancel'); };
+    safeBtn.onclick    = () => { cleanup(); resolve('safe'); };
+  });
+}
+
+/* ============================================================
+   NAV / SCROLL
+   ============================================================ */
+window.addEventListener('scroll', function () {
+  const navbar = document.querySelector('.navbar');
+  if (window.scrollY > 20) navbar.classList.add('navbar-scrolled');
+  else navbar.classList.remove('navbar-scrolled');
+});
+
+const mobileMenuButton = document.getElementById('mobile-menu-button');
+const mobileMenu = document.getElementById('mobile-menu');
+mobileMenuButton.addEventListener('click', function () {
+  mobileMenu.classList.toggle('hidden');
+  mobileMenuButton.classList.toggle('active');
+});
+
+/* ============================================================
+   NO LIMIT TOGGLE
+   ============================================================ */
+const noLimitToggle = document.getElementById('no-limit-toggle');
+const limitInput = document.getElementById('limit');
+const limitSection = document.getElementById('limit-section');
+const submitBtn = document.getElementById('submit-btn');
+
+noLimitToggle.addEventListener('change', async function () {
+  isUnlimited = this.checked;
+
+  if (isUnlimited) {
+    limitInput.disabled = true;
+    limitInput.value = '∞';
+    limitInput.classList.add('opacity-50', 'cursor-not-allowed');
+    limitSection.classList.add('opacity-50');
+    submitBtn.innerHTML = '<i class="fas fa-infinity mr-3"></i> Start Unlimited Sharing';
+    estimatedTimeElement.textContent = '∞';
+    await showAlert('Unlimited Mode Activated', 'Shares continuously until stopped or Facebook blocks the account. Use with caution.', 'warning');
+  } else {
+    limitInput.disabled = false;
+    limitInput.value = '1000';
+    limitInput.classList.remove('opacity-50', 'cursor-not-allowed');
+    limitSection.classList.remove('opacity-50');
+    submitBtn.innerHTML = '<i class="fas fa-rocket mr-3"></i> Start Mass Sharing';
+    calculateEstimatedTime();
+  }
+});
+
+/* ============================================================
+   INPUT LISTENERS (delay is never stomped)
+   ============================================================ */
+const estimatedTimeElement = document.getElementById('estimated-time');
+document.getElementById('limit').addEventListener('input', calculateEstimatedTime);
+document.getElementById('delay').addEventListener('input', function () {
+  // Sync the stats slider so it reflects the typed value (capped at slider max).
+  const range = document.getElementById('delay-range');
+  if (range) range.value = Math.min(readDelayMs(), 1000);
+  const lbl = document.getElementById('delay-value');
+  if (lbl) lbl.textContent = readDelayMs() + 'ms';
+  const def = document.getElementById('default-delay');
+  if (def) def.textContent = readDelayMs() + 'ms';
+  calculateEstimatedTime();
+});
+
+// Stats slider -> delay input
+const delayRange = document.getElementById('delay-range');
+if (delayRange) {
+  delayRange.addEventListener('input', function () {
+    const v = parseInt(this.value, 10) || 1;
+    const lbl = document.getElementById('delay-value');
+    const def = document.getElementById('default-delay');
+    if (lbl) lbl.textContent = v + 'ms';
+    if (def) def.textContent = v + 'ms';
+    document.getElementById('delay').value = v;
+    calculateEstimatedTime();
+  });
+}
+
+/* ============================================================
+   STORED STATS
+   ============================================================ */
+let totalShares = parseInt(localStorage.getItem('totalShares') || '0', 10);
+let successfulShares = parseInt(localStorage.getItem('successfulShares') || '0', 10);
+document.getElementById('total-shares').textContent = totalShares;
+if (totalShares > 0) {
+  document.getElementById('success-rate').textContent = Math.round((successfulShares / totalShares) * 100) + '%';
+}
+
+/* ============================================================
+   PROCESS DASHBOARD
+   ============================================================ */
+function loadProcesses() {
+  const now = Date.now();
+  if (now - lastProcessUpdate < 2000) return;
+  lastProcessUpdate = now;
+
+  fetch('/api/processes')
+    .then(r => r.json())
+    .then(data => {
+      if (data.status) {
+        updateDashboard(data);
+        document.getElementById('last-update').textContent = 'Just now';
+      }
+    })
+    .catch(err => console.error('Error loading processes:', err));
+}
+
+function updateDashboard(data) {
+  document.getElementById('active-users-count').textContent = data.totalActive;
+  document.getElementById('today-shares').textContent = data.totalCompleted;
+  if (data.totalCompleted > 0) {
+    const rate = Math.min(99, 85 + Math.random() * 12);
+    document.getElementById('overall-success-rate').textContent = Math.round(rate) + '%';
+  }
+
+  const activeContainer = document.getElementById('active-processes');
+  const noActive = document.getElementById('no-active-processes');
+  if (data.active && data.active.length > 0) {
+    noActive.style.display = 'none';
+    activeContainer.innerHTML = '';
+    data.active.forEach(p => activeContainer.appendChild(createProcessCard(p, 'active')));
+  } else {
+    noActive.style.display = 'block';
+    activeContainer.innerHTML = '<div class="text-center p-8 text-gray-500" id="no-active-processes"><i class="fas fa-inbox text-4xl mb-3"></i><p>No active processes at the moment</p></div>';
+  }
+
+  const recentContainer = document.getElementById('recent-processes');
+  const noRecent = document.getElementById('no-recent-processes');
+  if (data.recent && data.recent.length > 0) {
+    noRecent.style.display = 'none';
+    recentContainer.innerHTML = '';
+    data.recent.forEach(p => recentContainer.appendChild(createProcessCard(p, 'completed')));
+  } else {
+    noRecent.style.display = 'block';
+    recentContainer.innerHTML = '<div class="text-center p-8 text-gray-500" id="no-recent-processes"><i class="fas fa-clock text-4xl mb-3"></i><p>No recent processes to display</p></div>';
+  }
+}
+
+function createProcessCard(process, type) {
+  const card = document.createElement('div');
+  card.className = 'process-card new-process rounded-xl p-4';
+
+  const statusColors = {
+    'initializing': 'status-initializing',
+    'extracting_token': 'status-extracting_token',
+    'sharing': 'status-sharing',
+    'completed': 'status-completed',
+    'failed': 'status-failed',
+    'stale': 'status-stale'
+  };
+  const statusIcons = {
+    'initializing': 'fa-hourglass-start',
+    'extracting_token': 'fa-key',
+    'sharing': 'fa-share-alt',
+    'completed': 'fa-check-circle',
+    'failed': 'fa-times-circle',
+    'stale': 'fa-clock'
+  };
+
+  const statusText = process.status ? process.status.charAt(0).toUpperCase() + process.status.slice(1).replace('_', ' ') : 'Unknown';
+  const statusClass = statusColors[process.status] || 'status-stale';
+  const statusIcon = statusIcons[process.status] || 'fa-circle';
+
+  const started = new Date(process.startedAt);
+  const diff = Math.floor((Date.now() - started) / 60000);
+  let timeAgo = 'Just now';
+  if (diff >= 1 && diff < 60) timeAgo = diff + 'm ago';
+  else if (diff >= 60 && diff < 1440) timeAgo = Math.floor(diff / 60) + 'h ago';
+  else if (diff >= 1440) timeAgo = Math.floor(diff / 1440) + 'd ago';
+
+  const progressBar = type === 'active' && process.progress !== undefined ? `
+    <div class="mt-3">
+      <div class="flex justify-between text-xs text-gray-400 mb-1">
+        <span>Progress: ${process.progress}%</span>
+        <span>${process.successful || 0}/${process.total || 0}</span>
+      </div>
+      <div class="bg-white/5 rounded-full h-2 overflow-hidden">
+        <div class="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 rounded-full progress-bar-fill" style="width:${process.progress || 0}%"></div>
+      </div>
+    </div>` : '';
+
+  const resultSummary = type === 'completed' ? `
+    <div class="mt-3 flex justify-between text-xs">
+      <span class="text-emerald-400"><i class="fas fa-check-circle mr-1"></i>${process.successful || 0} successful</span>
+      <span class="text-gray-500">${process.mode === 'unlimited' ? 'Unlimited' : 'Limited'} mode</span>
+    </div>` : '';
+
+  card.innerHTML = `
+    <div class="flex justify-between items-start gap-3 mb-2">
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center flex-wrap gap-2">
+          <i class="fas fa-user-circle text-gray-500"></i>
+          <span class="font-medium text-gray-200">${process.username || 'Anonymous'}</span>
+          <span class="text-gray-600">•</span>
+          <span class="text-xs text-gray-500">${timeAgo}</span>
+        </div>
+        <p class="text-sm text-gray-400 mt-1 truncate" title="${process.linkPreview || 'No link'}">
+          <i class="fas fa-link mr-1"></i>${process.linkPreview || 'Processing...'}
+        </p>
+      </div>
+      <span class="${statusClass} status-badge">
+        <i class="fas ${statusIcon} mr-1"></i>${statusText}
+      </span>
+    </div>
+    ${progressBar}
+    ${resultSummary}
+    <div class="mt-3 flex justify-between text-xs text-gray-600">
+      <span><i class="fas fa-hashtag mr-1"></i>${process.id ? process.id.substring(0, 8) : 'N/A'}</span>
+      <span>${process.delay ? process.delay + 'ms delay' : ''}</span>
+    </div>
+  `;
+  return card;
+}
+
+function startDashboardAutoRefresh() {
+  if (autoRefreshInterval) clearInterval(autoRefreshInterval);
+  autoRefreshInterval = setInterval(loadProcesses, 5000);
+  loadProcesses();
+}
+function stopDashboardAutoRefresh() {
+  if (autoRefreshInterval) { clearInterval(autoRefreshInterval); autoRefreshInterval = null; }
+}
+
+/* ============================================================
+   CLEAR OLD
+   ============================================================ */
+function clearOldProcesses() {
+  showConfirm({
+    message: 'Clear Old Processes',
+    subtitle: 'Remove all completed/failed processes?',
+    details: [
+      'Completed and failed processes will be removed from the recent list',
+      'Active processes will NOT be affected',
+      'This action cannot be undone'
+    ],
+    confirmText: 'YES, CLEAR ALL',
+    showSafe: false
+  }).then(result => {
+    if (result === 'confirm') {
+      fetch('/api/clear-processes', { method: 'POST', headers: { 'Content-Type': 'application/json' } })
+        .then(r => r.json())
+        .then(data => {
+          if (data.status) {
+            showAlert('Success', 'Old processes cleared.', 'success');
+            loadProcesses();
+          } else showAlert('Error', data.message || 'Failed to clear processes', 'error');
+        })
+        .catch(() => showAlert('Error', 'Failed to clear processes. Try again.', 'error'));
+    }
+  });
+}
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+function navigateTo(sectionId) {
+  ['home-content', 'share-content', 'instructions', 'disclaimer', 'stats', 'process-dashboard']
+    .forEach(id => document.getElementById(id).classList.add('hidden'));
+
+  const target = document.getElementById(sectionId);
+  target.classList.remove('hidden');
+
+  target.querySelectorAll('.slide-in-left, .slide-in-right, .fade-in').forEach(el => {
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = '';
+  });
+
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  document.querySelectorAll('.nav-link[data-section="' + sectionId + '"]').forEach(l => l.classList.add('active'));
+
+  mobileMenu.classList.add('hidden');
+  mobileMenuButton.classList.remove('active');
+
+  if (sectionId === 'process-dashboard') startDashboardAutoRefresh();
+  else stopDashboardAutoRefresh();
+}
+
+document.querySelectorAll('.nav-link, [data-section]').forEach(link => {
+  link.addEventListener('click', function (e) {
+    e.preventDefault();
+    const section = this.getAttribute('data-section');
+    if (!section) return;
+    navigateTo(section);
+    if (section === 'home-content') window.location.hash = 'home';
+    else if (section === 'share-content') window.location.hash = 'share-tool';
+    else window.location.hash = section.replace('-content', '');
+  });
+});
+
+document.getElementById('start-btn').addEventListener('click', function (e) {
+  e.preventDefault();
+  navigateTo('share-content');
+  window.location.hash = 'share-tool';
+});
+
+/* ============================================================
+   STOP BUTTON
+   ============================================================ */
+document.getElementById('stop-button').addEventListener('click', async function () {
+  sharingActive = false;
+  this.classList.add('hidden');
+  await showAlert('Sharing Stopped', 'Sharing stopped by user.', 'info');
+});
+
+/* ============================================================
+   FORM SUBMIT — the real deal
+   ============================================================ */
+document.getElementById('share-form').addEventListener('submit', async function (e) {
+  e.preventDefault();
+
+  if (sharingActive) {
+    await showAlert('Sharing in Progress', 'Already sharing. Wait or stop the current operation.', 'warning');
+    return;
+  }
+
+  const cookie = document.getElementById('cookie').value;
+  const link = document.getElementById('link').value;
+  const delay = readDelayMs();                // <-- exact ms, no coercion
+  const limitVal = isUnlimited ? 0 : parseInt(document.getElementById('limit').value, 10) || 0;
+
+  if (!cookie.trim()) return showAlert('Input Required', 'Please enter your Facebook cookie', 'warning');
+  if (!link.trim())   return showAlert('Input Required', 'Please enter a Facebook post link', 'warning');
+  if (delay < 1 || delay > 60000) return showAlert('Invalid Delay', 'Delay must be between 1 and 60000ms', 'warning');
+  if (!isUnlimited && (limitVal < 100 || limitVal > 10000))
+    return showAlert('Invalid Share Count', 'Please enter a valid number of shares (100–10000)', 'warning');
+
+  // Extreme warnings
+  if (delay <= 5 && !isUnlimited && limitVal > 5000) {
+    const r = await showConfirm({
+      message: `EXTREME WARNING: ${delay}ms delay with ${limitVal} shares will finish in ~${Math.round(limitVal * delay / 1000)}s!`,
+      subtitle: 'Facebook WILL block this account.',
+      details: [
+        `Estimated total time: ${Math.round(limitVal * delay / 1000)} seconds`,
+        'Facebook will detect this as automated activity',
+        'Account may be temporarily or permanently blocked',
+        'Use at your own risk'
+      ],
+      confirmText: 'I UNDERSTAND, CONTINUE',
+      showSafe: true,
+      safeText: 'USE 1000ms INSTEAD',
+      extremeWarning: true
+    });
+    if (r === 'cancel') return;
+    if (r === 'safe') { setDelay(1000); return; }
+  } else if (delay <= 5) {
+    const r = await showConfirm({
+      message: `WARNING: ${delay}ms delay is extremely fast`,
+      subtitle: 'Likely to trigger a ban.',
+      details: [
+        `${delay}ms delay means ~${Math.round(1000 / delay)} shares per second`,
+        'Facebook will likely flag this as a bot',
+        'Use disposable accounts only'
+      ],
+      confirmText: 'I UNDERSTAND THE RISK',
+      showSafe: true,
+      safeText: 'USE 1000ms INSTEAD'
+    });
+    if (r === 'cancel') return;
+    if (r === 'safe') { setDelay(1000); return; }
+  }
+
+  if (isUnlimited) {
+    const r = await showConfirm({
+      message: 'WARNING: Unlimited Mode Activated',
+      subtitle: 'May permanently ban the account.',
+      details: [
+        'Shares continuously until stopped',
+        'Facebook WILL detect this as suspicious',
+        'Use with disposable accounts only'
+      ],
+      confirmText: 'CONTINUE WITH UNLIMITED',
+      showSafe: true,
+      safeText: 'USE LIMITED MODE'
+    });
+    if (r === 'cancel') return;
+    if (r === 'safe') {
+      document.getElementById('no-limit-toggle').checked = false;
+      isUnlimited = false;
+      limitInput.disabled = false;
+      limitInput.value = '1000';
+      limitInput.classList.remove('opacity-50', 'cursor-not-allowed');
+      limitSection.classList.remove('opacity-50');
+      submitBtn.innerHTML = '<i class="fas fa-rocket mr-3"></i> Start Mass Sharing';
+      calculateEstimatedTime();
+      return;
+    }
+  }
+
+  if (!isUnlimited && limitVal >= 5000) {
+    const r = await showConfirm({
+      message: `WARNING: ${limitVal.toLocaleString()} shares is a very large amount`,
+      subtitle: 'May get your account blocked.',
+      details: [
+        `${limitVal.toLocaleString()} shares × ${delay}ms = ~${Math.round(limitVal * delay / 1000)}s total`,
+        'Facebook may flag this as suspicious',
+        'Consider a smaller test run first'
+      ],
+      confirmText: 'CONTINUE ANYWAY',
+      showSafe: true,
+      safeText: 'USE 500 SHARES'
+    });
+    if (r === 'cancel') return;
+    if (r === 'safe') {
+      document.getElementById('limit').value = 500;
+      calculateEstimatedTime();
+      return;
+    }
+  }
+
+  sharingActive = true;
+
+  const loadingEl = document.getElementById('loading');
+  const resultEl = document.getElementById('result');
+  const loadingTitle = document.getElementById('loading-title');
+  const loadingDesc = document.getElementById('loading-description');
+  const stopButton = document.getElementById('stop-button');
+  const remainingEl = document.getElementById('remaining-shares');
+  const progressBar = document.getElementById('progress-bar');
+
+  loadingEl.style.display = 'block';
+  resultEl.classList.add('hidden');
+
+  if (isUnlimited) {
+    loadingTitle.textContent = 'Starting Unlimited Sharing...';
+    loadingDesc.textContent = 'Sharing continuously until stopped';
+    stopButton.classList.remove('hidden');
+  } else {
+    loadingTitle.textContent = 'Starting Mass Sharing...';
+    loadingDesc.textContent = `Sharing ${limitVal.toLocaleString()} posts @ ${delay}ms`;
+    stopButton.classList.add('hidden');
+  }
+
+  let progress = 0;
+  const progressTimer = setInterval(() => {
+    if (progress < 90 && sharingActive) {
+      progress += 1;
+      progressBar.style.width = progress + '%';
+      if (isUnlimited) {
+        remainingEl.textContent = 'Sharing continuously... Click STOP to end';
+      } else {
+        const totalSec = (limitVal * delay) / 1000;
+        remainingEl.textContent = `Estimated remaining: ${Math.round((100 - progress) / 100 * totalSec)}s`;
+      }
+    }
+  }, 500);
+
+  try {
+    const response = await fetch('/api/share', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        cookie,
+        link,
+        limit: isUnlimited ? 0 : limitVal,
+        delay,                                   // <-- exact value
+        unlimited: isUnlimited
+      })
+    });
+
+    const data = await response.json();
+
+    if (data.status) {
+      totalShares += parseInt(data.success_count, 10) || 0;
+      successfulShares += parseInt(data.success_count, 10) || 0;
+      localStorage.setItem('totalShares', totalShares);
+      localStorage.setItem('successfulShares', successfulShares);
+      document.getElementById('total-shares').textContent = totalShares;
+      if (totalShares > 0) {
+        document.getElementById('success-rate').textContent = Math.round((successfulShares / totalShares) * 100) + '%';
+      }
+    }
+
+    clearInterval(progressTimer);
+    progressBar.style.width = '100%';
+    sharingActive = false;
+    stopButton.classList.add('hidden');
+
+    setTimeout(() => {
+      loadingEl.style.display = 'none';
+
+      const resultMsg = document.getElementById('result-message');
+      const resultDetails = document.getElementById('result-details');
+      const resultIcon = document.getElementById('result-icon');
+      const resultDelay = document.getElementById('result-delay');
+      const resultRate = document.getElementById('result-rate');
+      const modeText = document.getElementById('mode-text');
+      const modeIndicator = document.getElementById('mode-indicator');
+
+      resultEl.classList.remove('hidden');
+
+      if (data.status) {
+        resultEl.className = 'mt-8 p-6 rounded-2xl border border-emerald-500/30 bg-emerald-500/5';
+        resultMsg.textContent = data.message;
+        resultDelay.textContent = (data.delay_used_ms || delay) + 'ms';
+        if (isUnlimited) {
+          resultDetails.textContent = `Shared ${data.success_count.toLocaleString()} times continuously`;
+          modeText.textContent = 'Unlimited';
+        } else {
+          resultDetails.textContent = `Successfully shared ${data.success_count.toLocaleString()} of ${limitVal.toLocaleString()}`;
+          resultRate.textContent = Math.round((data.success_count / limitVal) * 100) + '%';
+          modeText.textContent = 'Limited';
         }
+        modeIndicator.classList.remove('hidden');
+        resultIcon.innerHTML = '<i class="fas fa-check-circle text-emerald-400"></i>';
+      } else {
+        resultEl.className = 'mt-8 p-6 rounded-2xl border border-red-500/30 bg-red-500/5';
+        resultMsg.textContent = data.message;
+        resultDetails.textContent = 'Please check your cookie and try again';
+        resultDelay.textContent = delay + 'ms';
+        resultRate.textContent = '0%';
+        modeText.textContent = isUnlimited ? 'Unlimited' : 'Limited';
+        modeIndicator.classList.remove('hidden');
+        resultIcon.innerHTML = '<i class="fas fa-times-circle text-red-400"></i>';
+      }
 
-        function startDashboardAutoRefresh() {
-            if (autoRefreshInterval) {
-                clearInterval(autoRefreshInterval);
-            }
-            autoRefreshInterval = setInterval(loadProcesses, 5000); 
-            loadProcesses(); 
-        }
+      setTimeout(() => { progressBar.style.width = '0%'; remainingEl.textContent = ''; }, 800);
+    }, 800);
 
-        function stopDashboardAutoRefresh() {
-            if (autoRefreshInterval) {
-                clearInterval(autoRefreshInterval);
-                autoRefreshInterval = null;
-            }
-        }
+  } catch (err) {
+    console.error('Error:', err);
+    clearInterval(progressTimer);
+    sharingActive = false;
+    loadingEl.style.display = 'none';
+    stopButton.classList.add('hidden');
 
-        function navigateTo(sectionId) {
-            document.getElementById('home-content').classList.add('hidden');
-            document.getElementById('share-content').classList.add('hidden');
-            document.getElementById('instructions').classList.add('hidden');
-            document.getElementById('disclaimer').classList.add('hidden');
-            document.getElementById('stats').classList.add('hidden');
-            document.getElementById('process-dashboard').classList.add('hidden');
+    resultEl.classList.remove('hidden');
+    resultEl.className = 'mt-8 p-6 rounded-2xl border border-red-500/30 bg-red-500/5';
+    document.getElementById('result-message').textContent = 'Network error. Try again.';
+    document.getElementById('result-details').textContent = err.message;
+    document.getElementById('result-delay').textContent = delay + 'ms';
+    document.getElementById('result-rate').textContent = '0%';
+    document.getElementById('mode-text').textContent = isUnlimited ? 'Unlimited' : 'Limited';
+    document.getElementById('mode-indicator').classList.remove('hidden');
+    document.getElementById('result-icon').innerHTML = '<i class="fas fa-times-circle text-red-400"></i>';
 
-            const targetSection = document.getElementById(sectionId);
-            targetSection.classList.remove('hidden');
+    progressBar.style.width = '0%';
+    remainingEl.textContent = '';
+  }
+});
 
-            targetSection.querySelectorAll('.slide-in-left, .slide-in-right, .fade-in').forEach(el => {
-                el.style.animation = 'none';
-                setTimeout(() => {
-                    el.style.animation = '';
-                }, 10);
-            });
+/* ============================================================
+   ON LOAD  — the actual fix. Never stomps delay.
+   ============================================================ */
+window.addEventListener('load', function () {
+  const hash = window.location.hash.substring(1);
+  if (hash === 'share-tool')         navigateTo('share-content');
+  else if (hash === 'instructions')  navigateTo('instructions');
+  else if (hash === 'disclaimer')    navigateTo('disclaimer');
+  else if (hash === 'stats')         navigateTo('stats');
+  else if (hash === 'dashboard')     navigateTo('process-dashboard');
 
-            document.querySelectorAll('.nav-link').forEach(link => {
-                link.classList.remove('active');
-            });
-            
-            document.querySelectorAll('.nav-link[data-section="' + sectionId + '"]').forEach(link => {
-                link.classList.add('active');
-            });
+  // Do NOT overwrite delay here. That was the original bug.
+  // Just initialize labels/slider from whatever the HTML default is.
+  const initialDelay = readDelayMs();
+  const range = document.getElementById('delay-range');
+  if (range) range.value = Math.min(initialDelay, 1000);
+  const lbl = document.getElementById('delay-value');
+  if (lbl) lbl.textContent = initialDelay + 'ms';
+  const def = document.getElementById('default-delay');
+  if (def) def.textContent = initialDelay + 'ms';
 
-            mobileMenu.classList.add('hidden');
-            mobileMenuButton.classList.remove('active');
+  calculateEstimatedTime();
 
-            if (sectionId === 'process-dashboard') {
-                startDashboardAutoRefresh();
-            } else {
-                stopDashboardAutoRefresh();
-            }
-        }
-
-        document.querySelectorAll('.nav-link, [data-section]').forEach(link => {
-            link.addEventListener('click', function(e) {
-                e.preventDefault();
-                const sectionId = this.getAttribute('data-section');
-                navigateTo(sectionId);
-
-                if (sectionId === 'home-content') {
-                    window.location.hash = 'home';
-                } else if (sectionId === 'share-content') {
-                    window.location.hash = 'share-tool';
-                } else {
-                    window.location.hash = sectionId.replace('-content', '');
-                }
-            });
-        });
-
-        document.getElementById('start-btn').addEventListener('click', function(e) {
-            e.preventDefault();
-            navigateTo('share-content');
-            window.location.hash = 'share-tool';
-        });
-
-        const delayRange = document.getElementById('delay-range');
-        const delayValue = document.getElementById('delay-value');
-        const defaultDelay = document.getElementById('default-delay');
-        const delayInput = document.getElementById('delay');
-        
-        delayRange.addEventListener('input', function() {
-            const value = this.value;
-            delayValue.textContent = value + 'ms';
-            defaultDelay.textContent = value + 'ms';
-            delayInput.value = value;
-            calculateEstimatedTime();
-        });
-        
-        delayInput.addEventListener('input', function() {
-            const value = this.value;
-            delayRange.value = value;
-            delayValue.textContent = value + 'ms';
-            defaultDelay.textContent = value + 'ms';
-            calculateEstimatedTime();
-        });
-
-        let totalShares = localStorage.getItem('totalShares') || 0;
-        let successfulShares = localStorage.getItem('successfulShares') || 0;
-        
-        document.getElementById('total-shares').textContent = totalShares;
-        
-        if (totalShares > 0) {
-            const successRate = Math.round((successfulShares / totalShares) * 100);
-            document.getElementById('success-rate').textContent = successRate + '%';
-        }
-
-        document.getElementById('stop-button').addEventListener('click', async function() {
-            sharingActive = false;
-            this.classList.add('hidden');
-            await showAlert('Sharing Stopped', 'Sharing stopped by user.', 'info');
-        });
-
-        document.getElementById('share-form').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            if (sharingActive) {
-                await showAlert('Sharing in Progress', 'Sharing is already in progress. Please wait or stop the current operation.', 'warning');
-                return;
-            }
-            
-            const cookie = document.getElementById('cookie').value;
-            const link = document.getElementById('link').value;
-            const limit = isUnlimited ? 0 : document.getElementById('limit').value;
-            const delay = document.getElementById('delay').value;
-
-            if (!cookie.trim()) {
-                await showAlert('Input Required', 'Please enter your Facebook cookie', 'warning');
-                return;
-            }
-            
-            if (!link.trim()) {
-                await showAlert('Input Required', 'Please enter a Facebook post link', 'warning');
-                return;
-            }
-            
-            if (delay < 1) {
-                await showAlert('Invalid Delay', 'Delay must be at least 1ms', 'warning');
-                return;
-            }
-            
-            if (!isUnlimited && (limit < 100 || limit > 10000)) {
-                await showAlert('Invalid Share Count', 'Please enter a valid number of shares (100-10000)', 'warning');
-                return;
-            }
-
-            if (delay == 1 && limit > 5000) {
-                const result = await showConfirm({
-                    message: `⚠️ EXTREME WARNING: Using 1ms delay with ${limit} shares will complete in ${Math.round(limit/1000)} seconds!`,
-                    subtitle: 'Facebook WILL block your account!',
-                    details: [
-                        `This will complete in just ${Math.round(limit/1000)} seconds`,
-                        'Facebook will detect this as automated activity',
-                        'Your account may be temporarily or permanently blocked',
-                        'Use at your own risk'
-                    ],
-                    confirmText: 'I UNDERSTAND, CONTINUE ANYWAY',
-                    showSafe: true,
-                    safeText: 'USE 1000ms DELAY INSTEAD',
-                    extremeWarning: true
-                });
-                
-                if (result === 'cancel') {
-                    return;
-                } else if (result === 'safe') {
-                    document.getElementById('delay').value = 1000;
-                    calculateEstimatedTime();
-                }
-            } else if (delay == 1) {
-                const result = await showConfirm({
-                    message: '⚠️ WARNING: Using 1ms delay is extremely fast',
-                    subtitle: 'This may get your account blocked immediately',
-                    details: [
-                        '1ms delay means 1000 shares/second',
-                        'Facebook will likely detect this as a bot',
-                        'Account restrictions are very likely',
-                        'Use with disposable accounts only'
-                    ],
-                    confirmText: 'I UNDERSTAND THE RISK',
-                    showSafe: true,
-                    safeText: 'USE 1000ms DELAY INSTEAD'
-                });
-                
-                if (result === 'cancel') {
-                    return;
-                } else if (result === 'safe') {
-                    document.getElementById('delay').value = 1000;
-                    calculateEstimatedTime();
-                }
-            }
-
-            if (isUnlimited) {
-                const result = await showConfirm({
-                    message: '⚠️ WARNING: Unlimited Mode Activated',
-                    subtitle: 'This may get your account permanently banned',
-                    details: [
-                        'Will share continuously until stopped',
-                        'Facebook WILL detect this as suspicious activity',
-                        'Your account may be permanently banned',
-                        'Use with extreme caution and disposable accounts only'
-                    ],
-                    confirmText: 'CONTINUE WITH UNLIMITED',
-                    showSafe: true,
-                    safeText: 'USE LIMITED MODE (1000 shares)'
-                });
-                
-                if (result === 'cancel') {
-                    return;
-                } else if (result === 'safe') {
-                    document.getElementById('no-limit-toggle').checked = false;
-                    isUnlimited = false;
-                    limitInput.disabled = false;
-                    limitInput.value = "1000";
-                    limitInput.classList.remove('opacity-50', 'cursor-not-allowed');
-                    limitSection.classList.remove('opacity-50');
-                    submitBtn.innerHTML = '<i class="fas fa-rocket mr-3"></i> Start Mass Sharing';
-                    submitBtn.classList.remove('bg-gradient-to-r', 'from-purple-600', 'to-pink-600');
-                    calculateEstimatedTime();
-                }
-            }
-
-            if (!isUnlimited && limit >= 5000) {
-                const result = await showConfirm({
-                    message: `⚠️ WARNING: ${limit} shares is a very large amount`,
-                    subtitle: 'This may get your account blocked',
-                    details: [
-                        `${limit} shares with ${delay}ms delay`,
-                        `Total time: ${Math.round((limit * delay) / 1000)} seconds`,
-                        'Facebook may flag this as suspicious activity',
-                        'Consider starting with a smaller test run first'
-                    ],
-                    confirmText: 'CONTINUE ANYWAY',
-                    showSafe: true,
-                    safeText: 'USE 500 SHARES INSTEAD'
-                });
-                
-                if (result === 'cancel') {
-                    return;
-                } else if (result === 'safe') {
-                    document.getElementById('limit').value = 500;
-                    calculateEstimatedTime();
-                }
-            }
-            
-            sharingActive = true;
-
-            document.getElementById('loading').style.display = 'block';
-            document.getElementById('result').classList.add('hidden');
-
-            const loadingTitle = document.getElementById('loading-title');
-            const loadingDesc = document.getElementById('loading-description');
-            const stopButton = document.getElementById('stop-button');
-            
-            if (isUnlimited) {
-                loadingTitle.textContent = 'Starting Unlimited Sharing...';
-                loadingDesc.textContent = 'Sharing continuously until stopped';
-                stopButton.classList.remove('hidden');
-            } else {
-                loadingTitle.textContent = 'Starting Mass Sharing...';
-                loadingDesc.textContent = `Sharing ${limit.toLocaleString()} posts`;
-                stopButton.classList.add('hidden');
-            }
-
-            const remainingElement = document.getElementById('remaining-shares');
-            const progressBar = document.getElementById('progress-bar');
-
-            let progress = 0;
-            const progressInterval = setInterval(() => {
-                if (progress < 90 && sharingActive) {
-                    progress += 1;
-                    progressBar.style.width = `${progress}%`;
-                    
-                    if (isUnlimited) {
-                        remainingElement.textContent = 'Sharing continuously... Click STOP to end';
-                    } else {
-                        const totalSeconds = Math.round((limit * delay) / 1000);
-                        remainingElement.textContent = `Estimated time remaining: ${Math.round((100 - progress) / 100 * totalSeconds)}s`;
-                    }
-                }
-            }, 500);
-            
-            try {
-                const response = await fetch('/api/share', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ 
-                        cookie, 
-                        link, 
-                        limit: isUnlimited ? 0 : limit, 
-                        delay,
-                        unlimited: isUnlimited
-                    })
-                });
-                
-                const data = await response.json();
-
-                if (data.status) {
-                    totalShares = parseInt(totalShares) + parseInt(data.success_count);
-                    successfulShares = parseInt(successfulShares) + parseInt(data.success_count);
-                    
-                    localStorage.setItem('totalShares', totalShares);
-                    localStorage.setItem('successfulShares', successfulShares);
-                    
-                    document.getElementById('total-shares').textContent = totalShares;
-                    
-                    if (totalShares > 0) {
-                        const successRate = Math.round((successfulShares / totalShares) * 100);
-                        document.getElementById('success-rate').textContent = successRate + '%';
-                    }
-                }
-
-                clearInterval(progressInterval);
-                progressBar.style.width = '100%';
-                sharingActive = false;
-                stopButton.classList.add('hidden');
-
-                setTimeout(() => {
-                    document.getElementById('loading').style.display = 'none';
-                    
-                    const resultDiv = document.getElementById('result');
-                    const resultMsg = document.getElementById('result-message');
-                    const resultDetails = document.getElementById('result-details');
-                    const resultIcon = document.getElementById('result-icon');
-                    const resultDelay = document.getElementById('result-delay');
-                    const resultRate = document.getElementById('result-rate');
-                    const modeText = document.getElementById('mode-text');
-                    const modeIndicator = document.getElementById('mode-indicator');
-                    
-                    if (data.status) {
-                        resultDiv.classList.remove('hidden', 'border-red-200', 'bg-red-50');
-                        resultDiv.classList.add('border-green-200', 'bg-green-50');
-                        resultMsg.textContent = data.message;
-                        resultDelay.textContent = `${delay}ms`;
-                        
-                        if (isUnlimited) {
-                            resultDetails.textContent = `Shared ${data.success_count.toLocaleString()} times continuously`;
-                            modeText.textContent = 'Unlimited';
-                            modeIndicator.classList.remove('hidden');
-                        } else {
-                            resultDetails.textContent = `Successfully shared ${data.success_count.toLocaleString()} out of ${parseInt(limit).toLocaleString()} times`;
-                            const rate = limit > 0 ? Math.round((data.success_count / limit) * 100) : 0;
-                            resultRate.textContent = `${rate}%`;
-                            modeText.textContent = 'Limited';
-                            modeIndicator.classList.remove('hidden');
-                        }
-                        
-                        resultIcon.innerHTML = '<i class="fas fa-check-circle text-green-500"></i>';
-                    } else {
-                        resultDiv.classList.remove('hidden', 'border-green-200', 'bg-green-50');
-                        resultDiv.classList.add('border-red-200', 'bg-red-50');
-                        resultMsg.textContent = data.message;
-                        resultDetails.textContent = 'Please check your cookie and try again';
-                        resultDelay.textContent = `${delay}ms`;
-                        resultRate.textContent = '0%';
-                        modeText.textContent = isUnlimited ? 'Unlimited' : 'Limited';
-                        modeIndicator.classList.remove('hidden');
-                        resultIcon.innerHTML = '<i class="fas fa-times-circle text-red-500"></i>';
-                    }
-
-                    setTimeout(() => {
-                        progressBar.style.width = '0%';
-                        remainingElement.textContent = '';
-                    }, 1000);
-                }, 1000);
-                
-            } catch (error) {
-                console.error('Error:', error);
-                clearInterval(progressInterval);
-                sharingActive = false;
-                document.getElementById('loading').style.display = 'none';
-                stopButton.classList.add('hidden');
-
-                const resultDiv = document.getElementById('result');
-                resultDiv.classList.remove('hidden', 'border-green-200', 'bg-green-50');
-                resultDiv.classList.add('border-red-200', 'bg-red-50');
-                document.getElementById('result-message').textContent = 'Network error. Please try again.';
-                document.getElementById('result-details').textContent = error.message;
-                document.getElementById('result-delay').textContent = `${delay}ms`;
-                document.getElementById('result-rate').textContent = '0%';
-                document.getElementById('mode-text').textContent = isUnlimited ? 'Unlimited' : 'Limited';
-                document.getElementById('mode-indicator').classList.remove('hidden');
-                document.getElementById('result-icon').innerHTML = '<i class="fas fa-times-circle text-red-500"></i>';
-
-                progressBar.style.width = '0%';
-                remainingElement.textContent = '';
-            }
-        });
-
-        window.addEventListener('load', function() {
-            const hash = window.location.hash.substring(1);
-            if (hash === 'share-tool') {
-                navigateTo('share-content');
-            } else if (hash === 'instructions') {
-                navigateTo('instructions');
-            } else if (hash === 'disclaimer') {
-                navigateTo('disclaimer');
-            } else if (hash === 'stats') {
-                navigateTo('stats');
-            } else if (hash === 'dashboard') {
-                navigateTo('process-dashboard');
-            }
-
-            delayInput.value = 1;
-            delayRange.value = 1;
-            delayValue.textContent = '1ms';
-            defaultDelay.textContent = '1ms';
-
-            calculateEstimatedTime();
-
-            setTimeout(() => {
-                showAlert('Welcome to Facebook Share Tool', 
-                    'Please use this tool responsibly. Misuse may lead to account restrictions.', 
-                    'info');
-            }, 1000);
-        });
-
-        const observerOptions = {
-            threshold: 0.1,
-            rootMargin: '0px 0px -50px 0px'
-        };
-        
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('fade-in');
-                }
-            });
-        }, observerOptions);
-
-        document.querySelectorAll('section, .grid > div').forEach((el) => {
-            observer.observe(el);
-        });
-    </script>
+  setTimeout(() => {
+    showAlert('Welcome', 'Please use this tool responsibly. Misuse may lead to account restrictions.', 'info');
+  }, 800);
+});
+</script>
 </body>
 </html>
